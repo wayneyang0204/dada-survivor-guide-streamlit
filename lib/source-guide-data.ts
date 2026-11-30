@@ -38,12 +38,12 @@ export const SOURCE_GUIDES: SourceGuide[] = [
   {
     id: 'frozen-realm-preview',
     category: '關卡活動',
-    title: '冰雪世界探險進行中｜非開箱任務與鑰匙',
-    updated: '2026/11/28',
+    title: '冰雪世界探險｜開箱與雪花兌換',
+    updated: '2026/11/30',
     status: '需版本核對',
-    summary: '官方活動卡已標示進行中，展示至臺灣時間 12 月 4 日 00:00。第三方資料庫表列遊玩至 12 月 3 日 00:00 前，非開箱任務暫列 644 個冰鎬。',
-    actions: ['優先完成登入、主線、快速巡邏與特別行動', '查別說筆記更新的感恩節限時禮包，鑰匙實際入帳後再算箱數', '按較早時間完成回合結算，商店兌換期限另查遊戲倒數'],
-    sourceUrl: 'https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6835772068',
+    summary: '別說筆記公布 5.4.1 本期獎勵。按逐列任務表，其他任務全滿並領初始 5 把後，開 400 箱可達 1,100 檔，開 560 箱可達 1,400 檔。另有社群所列 3 把廣告冰鎬，按實領計算。',
+    actions: ['缺諧振晶片或傳奇收藏時先核對 1,100 檔，再決定箱數', '雪花店可先比較 30,000 自選、625 神火萬能碎片與 750 高級收藏之心的實際缺口', '12 月 3 日 00:00 前完成遊玩結算，第三方列兌換多一天，仍以遊戲倒數為準'],
+    sourceUrl: 'https://notalknote.xyz/survivor-io-frozen-realm-adventure-event-guide-2026/',
   },
   {
     id: 'magic-stairs-preview',

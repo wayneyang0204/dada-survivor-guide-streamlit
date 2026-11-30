@@ -100,6 +100,11 @@ def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
     assert sum(int(amounts[k]) for k in ('登入', '主線', '快速巡邏', '特別行動')) == int(amounts['非開箱任務小計']) == 644
     assert int(amounts['開箱任務（開到600箱）']) + 644 == int(amounts['任務合計'].replace(',', ''))
     assert any(url.endswith('/event/missions/26426226') for _, url in guide['sources'])
+    assert any('notalknote.xyz/survivor-io-frozen-realm-adventure' in url for _, url in guide['sources'])
+    breakpoints = next(s['rows'] for s in guide['sections'] if s['title'].startswith('開箱試算'))
+    by_chests = {row[0]: row[1:] for row in breakpoints}
+    assert by_chests['380箱'][:3] == ['436', '1,085', '1,088']
+    assert by_chests['400箱'][:3] == ['456', '1,105', '1,108']
 
 
 def test_ruinous_warskitter_community_numbers_are_never_presented_as_official():

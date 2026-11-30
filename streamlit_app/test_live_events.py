@@ -100,10 +100,11 @@ def test_actual_official_snapshot_can_be_parsed_when_available():
 
 def test_frozen_realm_promoted_after_goldfall_and_displays_earlier_play_cutoff():
     frozen = next(model for model in EVENT_PLAYBOOKS if model.get('official_event_id') == '6835772068')
-    assert frozen['target'] == 0
+    assert frozen['target'] == 1100
     upcoming = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-11-27T09:00:00+08:00'))
     assert upcoming['state'] == 'upcoming' and upcoming['guides'][0] == 'frozen-realm-preview'
     active = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-11-28T00:00:00+08:00'))
     assert active['state'] == 'active' and active['guides'][0] == 'frozen-realm-preview'
-    assert event_phase(frozen, datetime.fromisoformat('2026-12-03T00:00:00+08:00'))['state'] == 'ended'
-    assert 'exchange_ends_at' not in frozen
+    exchange = event_phase(frozen, datetime.fromisoformat('2026-12-03T00:00:00+08:00'))
+    assert exchange['state'] == 'exchange' and exchange['exchange_basis'] == '社群表列' and not exchange['can_spend']
+    assert event_phase(frozen, datetime.fromisoformat('2026-12-04T00:00:00+08:00'))['state'] == 'ended'
