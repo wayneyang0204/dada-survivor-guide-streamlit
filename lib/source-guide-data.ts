@@ -19,7 +19,7 @@ export type SourceGuide = {
 };
 
 export const SOURCE_CATEGORY_URL =
-  'https://notalknote.xyz/moblegame/survivorio/';
+  'https://notalknote.xyz/category/moblegame/survivorio/';
 
 export const SOURCE_API_URL =
   'https://notalknote.xyz/wp-json/wp/v2/posts?categories=624&per_page=6&_fields=link,title,date,excerpt';
@@ -68,12 +68,12 @@ export const SOURCE_GUIDES: SourceGuide[] = [
   {
     id: 'version-5-4-0',
     category: '最新系統',
-    title: '5.4.1 版本狀態與兩項養成預告',
-    updated: '2026/11/26',
-    status: '現行',
-    summary: '官方安卓與臺灣蘋果商店均顯示 5.4.1，更新說明沿用 5.4.0。毀滅戰甲已上線，異寵化形與冰霜戰靴異星神煉仍列為即將開啟。',
-    actions: ['在裝置商店確認可用版本，再到遊戲中查看新入口', '毀滅戰甲先查看取得方式與完整升星預覽，再決定是否投入載具資源', '先保留核心與自選箱，等異寵化形及冰霜戰靴異星神煉提供遊戲內效果與成本再比較'],
-    sourceUrl: 'https://apps.apple.com/tw/app/survivor-io/id1528941310',
+    title: '5.4.1 養成預告｜異寵化形與冰霜戰靴預排',
+    updated: '2026/12/01',
+    status: '需版本核對',
+    summary: '官方商店仍標示即將開啟。第三方預排異寵化形於臺灣時間 12 月 4 日 00:00、冰霜戰靴異星神煉於 12 月 10 日 00:00。',
+    actions: ['異寵化形先核對入口、適用對象與材料', '冰霜戰靴先看異星路線的下一階效果與完整成本', '保留核心與自選箱，等遊戲內預覽齊全再比較'],
+    sourceUrl: 'https://garrytools.com/timeline',
   },
   {
     id: 'flower-workshop',

@@ -36,7 +36,10 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
-            assert 'apps.apple.com' in source['url']  # No publication date is fabricated for an official event card.
+            assert source['url'].startswith('https://apps.apple.com/') or (
+                source['url'] == 'https://sio-tools.exp0.dev/releases'
+                and source['label'].startswith('第三方發行日曆')
+            )
     if not guide['sources']:
         assert guide['checked'] is None and guide['status'] == '本站操作方法'
 
@@ -87,6 +90,10 @@ def test_version_541_keeps_prior_release_notes_and_feature_status():
     assert '即將上線' in rendered and '即將開啟' in rendered
     assert any('play.google.com/store/apps/details' in url for _, url in guide['sources'])
     assert all(term in guide['caution'] for term in ('精確效果', '解鎖條件', '材料消耗'))
+    schedule_rows = next(section['rows'] for section in guide['sections'] if section['title'] == '上線狀態與臺灣時間預排')
+    schedule = {feature: status for feature, status, _ in schedule_rows}
+    assert schedule['異寵化形'] == '第三方預排12月4日00:00'
+    assert schedule['冰霜戰靴異星神煉'] == '第三方預排12月10日00:00'
 
 
 def test_frozen_realm_keeps_display_window_and_play_deadline_separate():

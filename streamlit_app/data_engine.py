@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-SOURCE_CATEGORY_URL = "https://notalknote.xyz/moblegame/survivorio/"
+SOURCE_CATEGORY_URL = "https://notalknote.xyz/category/moblegame/survivorio/"
 SOURCE_API_BASE = "https://notalknote.xyz/wp-json/wp/v2/posts"
 
 

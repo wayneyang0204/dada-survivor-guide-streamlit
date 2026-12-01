@@ -10,6 +10,8 @@ SOURCES = {
     "official_android_541": ("官方安卓商店｜5.4.1版本（頁面日期11月24日）", "https://play.google.com/store/apps/details?id=com.dxx.firenow&hl=zh_TW&gl=TW", "2026-11-24"),
     "official_ios_541": ("官方臺灣蘋果商店｜5.4.1版本（11月25日上架）", "https://apps.apple.com/tw/app/survivor-io/id1528941310", "2026-11-25"),
     "winter_calendar": ("第三方客戶端活動表｜11月26日查核", "https://sio-tools.exp0.dev/en/events", "2026-11-26"),
+    "december_release_calendar": ("第三方發行日曆｜異寵化形與冰霜戰靴異星神煉", "https://sio-tools.exp0.dev/releases", None),
+    "december_upgrade_timeline": ("第三方時程表｜異寵化形與冰霜戰靴異星神煉", "https://garrytools.com/timeline", "2026-11-10"),
     "frozen_realm_official": ("官方臺灣蘋果商店｜冰雪世界探險活動卡", "https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6835772068", None),
     "frozen_realm_community": ("別說筆記｜冰雪世界探險本期里程碑與雪花商店", "https://notalknote.xyz/survivor-io-frozen-realm-adventure-event-guide-2026/", "2026-11-28"),
     "thanksgiving_community": ("別說筆記｜感恩節限時禮包入口（11月27日更新）", "https://notalknote.xyz/%e3%80%90%e5%99%a0%e5%99%a0%e7%89%b9%e6%94%bb%e3%80%91%e7%84%a1%e8%aa%b2%e6%94%bb%e7%95%a5/", "2026-11-27"),
@@ -88,13 +90,13 @@ def procedure(title: str, *steps: str, body: str = "") -> dict:
 def entry(slug, category, title, summary, verdict, source_keys, sections, *,
           entrypoint, stop, after, takeaways, caution, related, keywords,
           audience="想確認操作與下一個有效門檻的玩家", resource=None,
-          faq=(), modes=(), decisions=(), status=None):
+          faq=(), modes=(), decisions=(), status=None, checked=REVIEW_DATE):
     evidence = [SOURCES[key] for key in source_keys]
     return {
         "slug": slug, "category": category, "title": title, "summary": summary,
         "verdict": verdict, "audience": audience, "resource": resource,
         "source_date": max((s[2] for s in evidence if s[2]), default=None),
-        "checked": max([REVIEW_DATE]+[s[2] for s in evidence if s[2]]) if evidence else None,
+        "checked": max([checked]+[s[2] for s in evidence if s[2]]) if evidence else None,
         "status": status or ("社群機制核對" if evidence else "本站操作方法"),
         "sources": [(label, url) for label, url, _ in evidence],
         "source_details": [{"label": label, "url": url, "date": date} for label, url, date in evidence],
@@ -250,7 +252,7 @@ FIELD_GUIDES = [
     entry("version-5-4-0", "載具與模組", "5.4.1已上架｜毀滅戰甲與兩項養成預告",
         "官方安卓與臺灣蘋果商店皆已上架5.4.1，更新說明沿用5.4.0。356～360章、傳奇載具毀滅戰甲、區域行動新副本與月礦巔峰王者分組列為上線內容，異寵化形與冰霜戰靴異星神煉仍是預告。",
         "先看裝置商店版本，再確認遊戲內入口。毀滅戰甲先看取得方式與升星成本，異寵化形與冰霜戰靴先保留養成資源，等入口顯示效果與成本再比較。",
-        ["official_android_541", "official_ios_541", "winter_calendar"], [
+        ["official_android_541", "official_ios_541", "december_release_calendar", "december_upgrade_timeline", "winter_calendar"], [
             table("官方已確認", ["項目", "5.4.1版本說明"], [
                 ["主線", "新增356～360章與對應挑戰章節"],
                 ["載具", "全新傳奇載具毀滅戰甲上線"],
@@ -259,10 +261,10 @@ FIELD_GUIDES = [
                 ["關卡", "區域行動增加新副本"],
                 ["月礦", "月礦遠征增加巔峰王者分組"],
                 ["活動", "新增冰雪世界探險、時裝秀等活動"]]),
-            table("上線與即將開啟分開看", ["內容", "目前狀態", "現在怎麼做"], [
+            table("上線狀態與臺灣時間預排", ["內容", "目前狀態", "現在怎麼做"], [
                 ["毀滅戰甲", "官方列為上線內容", "先看帳號入口、取得方式與升星預覽"],
-                ["異寵化形", "官方列為即將上線", "入口與消耗未公開，不先開異寵資源"],
-                ["冰霜戰靴異星神煉", "官方列為即將開啟", "不把舊E／V效果或成本套用到新路線"],
+                ["異寵化形", "第三方預排12月4日00:00", "先保留異寵自選箱，等遊戲內顯示適用對象與消耗"],
+                ["冰霜戰靴異星神煉", "第三方預排12月10日00:00", "等遊戲內預覽顯示新路線效果與完整成本"],
                 ["冰雪世界探險與時裝秀", "冰雪活動已有官方卡，時裝秀日期是第三方預排", "分別核對當期遊玩與兌換倒數"]]),
             table("資源先怎麼放", ["資源", "保留原因", "可投入條件"], [
                 ["載具模組與自選箱", "毀滅戰甲完整成本未公開", "遊戲內能看完取得與升星預覽"],
@@ -275,10 +277,11 @@ FIELD_GUIDES = [
         ], entrypoint="裝置商店 → 噠噠特攻版本；更新後查看主線、載具、異寵、裝備神鑄、區域行動與月礦入口",
         stop="確認遊戲內入口、精確效果與完整成本後，再投入養成資源。",
         after="等遊戲內入口與預覽齊全，再把第一個可完成門檻和現有載具、異寵或裝備收益同條件比較。",
-        takeaways=["安卓與臺灣蘋果商店皆已上架5.4.1，沿用5.4.0更新說明", "毀滅戰甲已登場，異寵化形與冰霜戰靴異星神煉仍是預告", "投入前先核對完整效果與成本"],
-        caution="官方商店說明只確認版本內容與上線狀態，沒有公布毀滅戰甲、異寵化形、冰霜戰靴異星神煉的精確效果、解鎖條件或材料消耗。新活動日期與獎勵須逐張官方活動卡及遊戲內畫面核對。",
+        takeaways=["安卓與臺灣蘋果商店皆已上架5.4.1，沿用5.4.0更新說明", "第三方預排異寵化形12月4日、冰霜戰靴異星神煉12月10日", "投入前先核對完整效果與成本"],
+        caution="兩項養成的日期來自第三方時程，請以遊戲內開放為準。官方商店尚未公布毀滅戰甲、異寵化形或冰霜戰靴異星神煉的精確效果、解鎖條件與材料消耗。",
         related=["mount-layout", "xeno-unlock", "ss-boots-check", "regional-action", "frozen-realm-preview"], keywords="5.4.0 5.4.1 毀滅戰甲 異寵化形 冰霜戰靴 創星破滅 異星神煉 356 357 358 359 360 區域行動 月礦遠征 巔峰王者",
-        status="安卓與臺灣蘋果商店已上架5.4.1",
+        status="安卓與臺灣蘋果商店已上架5.4.1｜養成日期為第三方預排",
+        checked="2026-12-01",
         faq=[("商店看不到5.4.1怎麼辦？", "官方臺灣蘋果與安卓頁面都顯示5.4.1。請依裝置商店實際出現的更新按鈕操作。"),
              ("可以先開載具或異寵自選箱嗎？", "先不要。官方版本說明沒有公布毀滅戰甲與化形的完整取得、升級及消耗資料。")]),
 
@@ -945,9 +948,10 @@ FIELD_GUIDES = [
     entry("ss-boots-check", "裝備神鑄", "SS冰霜戰靴：5.4.0已預告異星神煉，先不套舊表",
         "5.4.0官方安卓商店已預告冰霜戰靴・創星破滅的異星神煉即將開啟；精確效果、解鎖條件與成本仍未公布。現行E／V效果與收藏套裝可分開核對，但不能代替異星路線資料。",
         "目前只比較已看得到的E／V／混沌階段與冰甲效果。異星入口尚未實際開啟或沒有完整預覽時，先保留神煉核心、神器核心與冰霜戰靴材料。",
-        ["boots", "official_android_541"], [
+        ["boots", "official_android_541", "december_release_calendar", "december_upgrade_timeline"], [
             table("5.4.0異星神煉狀態", ["項目", "目前證據", "操作"], [
                 ["上線狀態", "官方商店寫即將開啟", "遊戲內沒有入口就不投入"],
+                ["預排時間", "第三方列臺灣時間12月10日00:00", "開放後先看異星路線預覽"],
                 ["精確效果", "官方商店沒有列數值", "不以舊E／V效果代替"],
                 ["解鎖與成本", "官方商店沒有列材料", "完整預覽出現前保留核心與裝備"]]),
             table("冰霜戰靴可核對的神鑄效果", ["路線", "來源技能", "使用條件"], [
@@ -974,6 +978,7 @@ FIELD_GUIDES = [
         takeaways=["先核對冰甲，才計套裝效果", "四件都到黃3才完整", "神鑄材料與收藏箱分開算"],
         caution="5.4.0官方版本說明只寫冰霜戰靴異星神煉即將開啟，沒有精確效果、解鎖條件或成本。2026年6月的E／V資料不能代替新異星路線；混沌與異星成本也不能套用E／V。",
         related=["version-5-4-0", "collectible-sets", "gear-forging", "chaos-fusion-check"], keywords="5.4.0 SS鞋 冰霜戰靴 冰川戰靴 創星破滅 異星神煉 冰甲 冰霜血脈 安全場地 E V 神鑄",
+        checked="2026-12-01",
         faq=[("收藏套裝亮了就一定加傷？", "仍要有對應裝備技能和觸發；只有收藏星級達標不代表技能已開。")],
         decisions=[
             {"condition": "還沒有E1冰霜護甲", "action": "先核對E1完整配方與移動充能", "cost": "E0→E1核心表列1核心；另需本件所有素材。未齊不升。", "stop": "E1效果生效後停，再比較四件黃3套裝與其他核心用途。"},
