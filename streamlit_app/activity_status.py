@@ -13,8 +13,11 @@ def event_phase(model: dict, now: datetime | None = None) -> dict:
     exchange = datetime.fromisoformat(model['exchange_ends_at']) if model.get('exchange_ends_at') else end
     if any(t.tzinfo is None or t.utcoffset() is None for t in (start,end,exchange)) or not start < end <= exchange:
         raise ValueError("活動與兌換截止需含時區，且順序正確。")
-    basis = '官方活動卡' if model.get('schedule_source','official')=='official' else '社群表列'
-    exchange_basis = '官方活動卡' if model.get('exchange_schedule_source', model.get('schedule_source','official'))=='official' else '社群表列'
+    schedule_source = model.get('schedule_source', 'official')
+    exchange_source = model.get('exchange_schedule_source', schedule_source)
+    source_labels = {'official': '官方活動卡', 'official-social': '日本官方社群'}
+    basis = source_labels.get(schedule_source, '社群表列')
+    exchange_basis = source_labels.get(exchange_source, '社群表列')
     def stamp(t):return t.astimezone(ZoneInfo('Asia/Taipei')).strftime('%m/%d %H:%M')
     common={'basis':basis,'exchange_basis':exchange_basis,'starts':stamp(start),'ends':stamp(end),'exchange_ends':stamp(exchange)}
     if current < start:

@@ -31,7 +31,7 @@ def event_window(start: str | None, end: str | None, now: datetime | None = None
     current = now or datetime.now(timezone.utc)
     if any(value.tzinfo is None or value.utcoffset() is None for value in (begins, ends, current)) or ends <= begins:
         raise ValueError("活動時間需含時區，且結束晚於開始。")
-    label = "社群表列" if source == "community" else "官方"
+    label = {"community": "社群表列", "official-social": "日本官方社群"}.get(source, "官方")
     if current < begins:
         return {"state": "scheduled", "label": label + "預告期間，先保留資源"}
     if current >= ends:

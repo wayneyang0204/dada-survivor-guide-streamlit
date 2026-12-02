@@ -105,6 +105,8 @@ def test_frozen_realm_promoted_after_goldfall_and_displays_earlier_play_cutoff()
     assert upcoming['state'] == 'upcoming' and upcoming['guides'][0] == 'frozen-realm-preview'
     active = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-11-28T00:00:00+08:00'))
     assert active['state'] == 'active' and active['guides'][0] == 'frozen-realm-preview'
+    last_minute = event_phase(frozen, datetime.fromisoformat('2026-12-02T23:59:00+08:00'))
+    assert last_minute['state'] == 'active' and last_minute['basis'] == '日本官方社群'
     exchange = event_phase(frozen, datetime.fromisoformat('2026-12-03T00:00:00+08:00'))
     assert exchange['state'] == 'exchange' and exchange['exchange_basis'] == '社群表列' and not exchange['can_spend']
     assert event_phase(frozen, datetime.fromisoformat('2026-12-04T00:00:00+08:00'))['state'] == 'ended'

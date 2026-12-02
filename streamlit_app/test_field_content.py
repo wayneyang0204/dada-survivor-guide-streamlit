@@ -32,13 +32,16 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en'))
+        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
             assert source['url'].startswith('https://apps.apple.com/') or (
                 source['url'] == 'https://sio-tools.exp0.dev/releases'
                 and source['label'].startswith('第三方發行日曆')
+            ) or (
+                source['url'] in ('https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg', 'https://www.sotwe.com/Survivor_ioJP?lang=en')
+                and source['label'].startswith('日本官方社群')
             )
     if not guide['sources']:
         assert guide['checked'] is None and guide['status'] == '本站操作方法'
@@ -90,17 +93,20 @@ def test_version_541_keeps_prior_release_notes_and_feature_status():
     assert '即將上線' in rendered and '即將開啟' in rendered
     assert any('play.google.com/store/apps/details' in url for _, url in guide['sources'])
     assert all(term in guide['caution'] for term in ('精確效果', '解鎖條件', '材料消耗'))
-    schedule_rows = next(section['rows'] for section in guide['sections'] if section['title'] == '上線狀態與臺灣時間預排')
+    schedule_rows = next(section['rows'] for section in guide['sections'] if section['title'] == '日本官方十二月行事曆')
     schedule = {feature: status for feature, status, _ in schedule_rows}
-    assert schedule['異寵化形'] == '第三方預排12月4日00:00'
-    assert schedule['冰霜戰靴異星神煉'] == '第三方預排12月10日00:00'
+    assert schedule['異寵化形與時裝秀'] == '12月4日'
+    assert schedule['冰霜戰靴異星神煉、風箏棋盤活動（暫譯）'] == '12月10日'
+    assert schedule['戰令換季及調整獎勵'] == '12月17日'
+    assert schedule['載具極限強化、通用單元模組與冬日海域活動（名稱暫譯）'] == '12月28日'
+    assert any(url == 'https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg' for _, url in guide['sources'])
 
 
 def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
     guide = content.get_guide('frozen-realm-preview', content.GUIDES)
     assert '官方活動卡' in guide['status']
     assert '11月28日00:00至12月4日00:00' in guide['summary']
-    assert '第三方表列遊玩至12月3日00:00前' in guide['summary']
+    assert '日本官方公告換算臺灣時間12月2日23:59截止遊玩' in guide['summary']
     assert any(url.endswith('eventid=6835772068') for _, url in guide['sources'])
     budget = next(s for s in guide['sections'] if s['title'] == '本期冰鎬任務暫列')
     amounts = dict(budget['rows'])
@@ -123,7 +129,7 @@ def test_ruinous_warskitter_community_numbers_are_never_presented_as_official():
     assert '武器會自動鎖定目標' in guide['summary']
     assert '12月23日00:00為卡片展示期間' in rendered
     assert any('eventid=6833864700' in url for _, url in guide['sources'])
-    assert '社群推估，不是官方日期' in rendered
+    assert '日本官方十二月行事曆' in rendered
     assert any('notalknote.xyz/survivor-io-5-4-0-ruinous-warskitter' in url for _, url in guide['sources'])
 
 
