@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from live_events import parse_card, discover, unlisted_cards, BASE
 from activity_status import current_playbook, event_phase
-from data_engine import EVENT_PLAYBOOKS
+from data_engine import EVENT_PLAYBOOKS, match_event_playbook
 
 
 def body(title='新的活動', kind='特別活動'):
@@ -110,3 +110,14 @@ def test_frozen_realm_promoted_after_goldfall_and_displays_earlier_play_cutoff()
     exchange = event_phase(frozen, datetime.fromisoformat('2026-12-03T00:00:00+08:00'))
     assert exchange['state'] == 'exchange' and exchange['exchange_basis'] == '社群表列' and not exchange['can_spend']
     assert event_phase(frozen, datetime.fromisoformat('2026-12-04T00:00:00+08:00'))['state'] == 'ended'
+
+
+def test_fashion_show_follows_frozen_realm_exchange_and_uses_earlier_play_cutoff():
+    fashion = match_event_playbook('時裝秀｜900檔與1,100檔怎麼選')
+    assert fashion['official_event_id'] == '6835774819' and fashion['target'] == 1100
+    before = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-12-03T12:00:00+08:00'))
+    assert before['state'] == 'exchange' and before['guides'][0] == 'frozen-realm-preview'
+    start = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-12-04T00:00:00+08:00'))
+    assert start['state'] == 'active' and start['guides'][0] == 'fashion-show-preview'
+    end = event_phase(fashion, datetime.fromisoformat('2026-12-09T00:00:00+08:00'))
+    assert end['state'] == 'ended' and not end['can_spend']

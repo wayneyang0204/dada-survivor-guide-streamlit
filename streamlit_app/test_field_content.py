@@ -120,6 +120,18 @@ def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
     assert by_chests['400箱'][:3] == ['456', '1,105', '1,108']
 
 
+def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
+    guide = content.get_guide('fashion-show-preview', content.GUIDES)
+    dates, _, milestones, _ = guide['sections']
+    intervals = {name: (window, source) for name, window, source in dates['rows']}
+    assert intervals['活動卡展示'][0].endswith('12月10日00:00')
+    assert intervals['遊玩'] == ('12月4日00:00至12月9日00:00前', '第三方本期表')
+    assert intervals['徽章兌換'][0] == '查看商店倒數'
+    totals = {chests: int(count.replace(',', '')) for chests, count, _ in milestones['rows']}
+    assert totals['200箱'] == 903 and totals['400箱'] == 1103
+    assert (1100 - totals['380箱']) * 60 == 1020
+
+
 def test_ruinous_warskitter_community_numbers_are_never_presented_as_official():
     guide = content.get_guide('ruinous-warskitter-checklist', content.GUIDES)
     rendered = str(guide)

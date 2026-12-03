@@ -26,6 +26,16 @@ export const SOURCE_API_URL =
 
 export const SOURCE_GUIDES: SourceGuide[] = [
   {
+    id: 'fashion-show-preview',
+    category: '關卡活動',
+    title: '時裝秀｜官方活動卡與本期開箱停點',
+    updated: '2026/12/03',
+    status: '需版本核對',
+    summary: '官方卡確認時尚相機與徽章兌換。第三方本期表列，非開箱任務全滿並領初始相機後，200 箱達 900 檔 S 級軍備自選，400 箱達 1,100 檔異獸核心／特工覺醒核心自選。',
+    actions: ['先做登入、主線、快速巡邏與特別行動', '對照遊戲內獎勵後再開箱；若開了 380 箱，按實領相機比較補鑽或再開 20 箱', '第三方表列臺灣時間 12 月 9 日 00:00 前完成遊玩，徽章兌換另看商店倒數'],
+    sourceUrl: 'https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6835774819',
+  },
+  {
     id: 'golden-autumn-store-preview',
     category: '關卡活動',
     title: '金秋格子鋪：220 檔需開 360 箱，320 檔需開滿 600 箱',
@@ -38,11 +48,11 @@ export const SOURCE_GUIDES: SourceGuide[] = [
   {
     id: 'frozen-realm-preview',
     category: '關卡活動',
-    title: '冰雪世界探險｜開箱與雪花兌換',
-    updated: '2026/12/02',
+    title: '冰雪世界探險｜遊玩已結束，查看雪花兌換',
+    updated: '2026/12/03',
     status: '需版本核對',
-    summary: '別說筆記公布 5.4.1 本期獎勵。按逐列任務表，其他任務全滿並領初始 5 把後，開 400 箱可達 1,100 檔，開 560 箱可達 1,400 檔。另有社群所列 3 把廣告冰鎬，按實領計算。',
-    actions: ['缺諧振晶片或傳奇收藏時先核對 1,100 檔，再決定箱數', '雪花店可先比較 30,000 自選、625 神火萬能碎片與 750 高級收藏之心的實際缺口', '日本官方公告換算臺灣時間 12 月 2 日 23:59 截止遊玩，雪花兌換另看遊戲內倒數'],
+    summary: '遊玩期已結束。別說筆記列臺灣時間 12 月 4 日 00:00 前兌換雪花，仍以遊戲內商店倒數為準。',
+    actions: ['先盤點剩餘雪花與兌換上限', '比較 30,000 自選、625 神火萬能碎片與 750 高級收藏之心的實際缺口', '原期開箱與冰鎬試算留作復刻核對'],
     sourceUrl: 'https://notalknote.xyz/survivor-io-frozen-realm-adventure-event-guide-2026/',
   },
   {
