@@ -44,9 +44,12 @@ def test_current_button_overrides_a_stale_historical_selection():
     from test_decision_ui import boot, by_label
     app=boot('攻略首頁')
     app.session_state['activity_selection']='old historical selection'
+    expected = current_playbook(EVENT_PLAYBOOKS)
     app.button(key='start_event').click().run()
-    value=by_label(app.selectbox,'來源文章中的近期／歷史活動').value
-    assert any(name in value for name in ('魔法階梯','金秋限時店','金秋格子鋪','冰雪世界探險'))
+    selector = by_label(app.selectbox, '來源文章中的近期／歷史活動')
+    assert selector.value in selector.options
+    if expected['state'] != 'unknown':
+        assert match_event_playbook(selector.value)['guide_slug'] == expected['guides'][0]
     assert not app.exception
 
 
@@ -119,5 +122,8 @@ def test_fashion_show_follows_frozen_realm_exchange_and_uses_earlier_play_cutoff
     assert before['state'] == 'exchange' and before['guides'][0] == 'frozen-realm-preview'
     start = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-12-04T00:00:00+08:00'))
     assert start['state'] == 'active' and start['guides'][0] == 'fashion-show-preview'
-    end = event_phase(fashion, datetime.fromisoformat('2026-12-09T00:00:00+08:00'))
+    exchange = event_phase(fashion, datetime.fromisoformat('2026-12-09T00:00:00+08:00'))
+    assert exchange['state'] == 'exchange' and exchange['exchange_basis'] == '依官方規則推算'
+    assert not exchange['can_spend']
+    end = event_phase(fashion, datetime.fromisoformat('2026-12-10T00:00:00+08:00'))
     assert end['state'] == 'ended' and not end['can_spend']

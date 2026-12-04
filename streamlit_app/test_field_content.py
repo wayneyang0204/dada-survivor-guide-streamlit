@@ -32,7 +32,7 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg'))
+        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
@@ -125,11 +125,24 @@ def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
     dates, _, milestones, _ = guide['sections']
     intervals = {name: (window, source) for name, window, source in dates['rows']}
     assert intervals['活動卡展示'][0].endswith('12月10日00:00')
-    assert intervals['遊玩'] == ('12月4日00:00至12月9日00:00前', '第三方本期表')
-    assert intervals['徽章兌換'][0] == '查看商店倒數'
+    assert intervals['遊玩'] == ('12月4日00:00至12月8日23:59', '日本官方公告換算')
+    assert '推算至12月10日00:00前' in intervals['徽章兌換'][0]
     totals = {chests: int(count.replace(',', '')) for chests, count, _ in milestones['rows']}
     assert totals['200箱'] == 903 and totals['400箱'] == 1103
     assert (1100 - totals['380箱']) * 60 == 1020
+    assert totals['520箱'] == 1328
+    assert any('3次免費換裝' in item for item in guide['takeaways'])
+
+
+def test_xeno_form_separates_official_requirements_from_community_costs():
+    guide = content.get_guide('xeno-form', content.GUIDES)
+    rules, costs, effects, _ = guide['sections']
+    assert '覺醒5星' in dict(rules['rows'])['開啟入口']
+    assert '同種只計一隻' in dict(rules['rows'])['編隊生效']
+    assert costs['rows'][-1] == ['8級', '240', '10']
+    assert '本期社群實測' in costs['title']
+    assert {row[0] for row in effects['rows']} == {'警長咕咕雞', '玩偶裝卡皮', '海軍噗噗豚'}
+    assert any(url.endswith('eventid=6841823365') for _, url in guide['sources'])
 
 
 def test_ruinous_warskitter_community_numbers_are_never_presented_as_official():
