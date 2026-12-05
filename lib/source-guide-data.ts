@@ -38,12 +38,12 @@ export const SOURCE_GUIDES: SourceGuide[] = [
   {
     id: 'fashion-show-preview',
     category: '關卡活動',
-    title: '時裝秀｜官方活動卡與本期開箱停點',
-    updated: '2026/12/04',
+    title: '時裝秀｜本期覺醒水晶報價與兌換順序',
+    updated: '2026/12/05',
     status: '需版本核對',
-    summary: '時裝秀已開始。日本官方公布每輪 3 次免費換裝、面具可再換一次；遊玩至臺灣時間 12 月 8 日 23:59，徽章可用於化形碎片自選箱。',
-    actions: ['做滿非開箱任務並領初始相機後，第三方本期試算 200 箱達 900 檔、400 箱達 1,100 檔、520 箱達 1,300 檔', '在遊玩倒數歸零前結算，另查徽章商店倒數', '確認兌換品名是化形碎片自選箱，並保留到確定投入對象'],
-    sourceUrl: 'https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6835774819',
+    summary: '別說筆記與第三方商店表列 5.4.1 本期報價。想換 15 顆覺醒水晶，一般區共需 1,050 枚高級徽章；頂部自選箱為 1,250 枚，先看箱內選項。',
+    actions: ['按當前養成缺口選矩陣能量（100 枚高級徽章，限 5 份）或神火特工萬能碎片（5 片共 170 枚，限 1 組）', '化形碎片自選箱每箱 50 枚高級徽章，限 5 箱。選定異寵再開箱', '寵物箱與收藏品箱鑰匙每把 320 枚普通徽章，各限 60 把。遊玩結束後再按差額補轉徽章，並核對商店倒數'],
+    sourceUrl: 'https://notalknote.xyz/survivor-io-fashion-show-event-pet-transmog-guide/',
   },
   {
     id: 'golden-autumn-store-preview',

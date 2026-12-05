@@ -122,7 +122,7 @@ def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
 
 def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
     guide = content.get_guide('fashion-show-preview', content.GUIDES)
-    dates, _, milestones, _ = guide['sections']
+    dates, _, milestones, shop, _ = guide['sections']
     intervals = {name: (window, source) for name, window, source in dates['rows']}
     assert intervals['活動卡展示'][0].endswith('12月10日00:00')
     assert intervals['遊玩'] == ('12月4日00:00至12月8日23:59', '日本官方公告換算')
@@ -132,6 +132,12 @@ def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
     assert (1100 - totals['380箱']) * 60 == 1020
     assert totals['520箱'] == 1328
     assert any('3次免費換裝' in item for item in guide['takeaways'])
+    offers = {name: (cost, limit) for name, cost, limit in shop['rows']}
+    assert offers['覺醒水晶（一般區）'][0] == '70枚高級徽章／顆'
+    assert '1,050枚' in offers['覺醒水晶（一般區）'][1]
+    assert offers['覺醒水晶自選箱（頂部）'][0] == '1,250枚高級徽章／箱'
+    assert '若預覽為同樣15顆' in offers['覺醒水晶自選箱（頂部）'][1]
+    assert offers['寵物箱／收藏品箱鑰匙'][0] == '320枚普通徽章／把'
 
 
 def test_xeno_form_separates_official_requirements_from_community_costs():
