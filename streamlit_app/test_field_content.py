@@ -151,17 +151,29 @@ def test_xeno_form_separates_official_requirements_from_community_costs():
     assert any(url.endswith('eventid=6841823365') for _, url in guide['sources'])
 
 
-def test_ruinous_warskitter_community_numbers_are_never_presented_as_official():
+def test_ruinous_warskitter_distinguishes_official_skill_and_community_costs():
     guide = content.get_guide('ruinous-warskitter-checklist', content.GUIDES)
     rendered = str(guide)
     for term in ('80個傳奇載具碎片', '24個零件', '30%易傷', '第三方客戶端／社群資料'):
         assert term in rendered
-    assert '官方商店沒有公布80碎片' in guide['caution']
+    _, skills, costs, _, _ = guide['sections']
+    assert '日本官方公告數值' in str(skills)
+    assert '30%易傷、持續5秒' in skills['rows'][0][1]
+    assert '合計10秒' in skills['rows'][1][1]
+    assert '第三方文章數值' in str(costs)
+    assert '80個傳奇載具碎片' in costs['rows'][0][1]
     assert '武器會自動鎖定目標' in guide['summary']
     assert '12月23日00:00為卡片展示期間' in rendered
     assert any('eventid=6833864700' in url for _, url in guide['sources'])
     assert '日本官方十二月行事曆' in rendered
     assert any('notalknote.xyz/survivor-io-5-4-0-ruinous-warskitter' in url for _, url in guide['sources'])
+
+
+def test_mount_layout_applies_the_active_sync_cap_after_switching():
+    guide = content.get_guide('mount-layout', content.GUIDES)
+    _, comparison, _ = guide['sections']
+    assert comparison['rows'][0] == ['同步率上限', '100%', '最高200%，轉到主戰時套用100%上限']
+    assert any('日本官方社群' in label for label, _ in guide['sources'])
 
 
 def test_magic_stairs_only_uses_officially_visible_schedule_and_actions():
