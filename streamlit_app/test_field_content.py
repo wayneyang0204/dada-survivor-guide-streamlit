@@ -32,7 +32,7 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/'))
+        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
@@ -138,6 +138,15 @@ def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
     assert offers['覺醒水晶自選箱（頂部）'][0] == '1,250枚高級徽章／箱'
     assert '若預覽為同樣15顆' in offers['覺醒水晶自選箱（頂部）'][1]
     assert offers['寵物箱／收藏品箱鑰匙'][0] == '320枚普通徽章／把'
+
+
+def test_major_snow_gift_has_taiwan_end_time_and_official_redemption_link():
+    guide = content.get_guide('major-snow-gift-2026', content.GUIDES)
+    conditions, rewards, _ = guide['sections']
+    assert dict(conditions['rows'])['序號'] == 'majorsnow26'
+    assert dict(conditions['rows'])['臺灣時間'] == '2026年12月21日23:59截止'
+    assert dict(rewards['rows'])['S級軍備鑰匙'] == '1'
+    assert ('官方禮包兌換入口｜12月8日查核', 'https://gift.survivorio.com/') in guide['sources']
 
 
 def test_xeno_form_separates_official_requirements_from_community_costs():

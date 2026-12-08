@@ -35,11 +35,12 @@ export type Guide = {
 
 export const OFFICIAL_UPDATE = {
   version: '5.4.1 安卓與台灣蘋果商店已上架',
-  checkedAt: '2026-12-07 08:57',
+  checkedAt: '2026-12-08 09:00',
   headline: '毀滅戰甲實戰｜30% 易傷與主戰、備用載具同步率',
   summary:
     '把能發揮整排技能的載具放主戰，讓高同步率的備用載具補單件模組屬性。準備換上毀滅戰甲時，用同一頭目比較易傷覆蓋與總傷害，再決定是否升星。',
   bullets: [
+    '大雪限時禮包碼 majorsnow26 可領 300 寶石、1 把 S 級軍備鑰匙、1,000 個寵物餅乾與 2,000 份能量精華。日本官方公告換算至臺灣時間 12 月 21 日 23:59，限量且每人限領一次。請從一般瀏覽器開啟官方兌換頁，並依頁面指示登入',
     '安卓商店顯示 5.4.1，頁面更新日期為 11 月 24 日。臺灣蘋果商店於 11 月 25 日上架 5.4.1，兩邊的公開更新說明均沿用 5.4.0',
     '日本官方說明，已解鎖的化形效果會在該異寵出戰或助戰時生效。同種排入多隻時，化形效果只計一隻',
     '首批化形為警長咕咕雞、玩偶裝卡皮、海軍噗噗豚。對應異世寵物覺醒 5 星後可看到入口，已解鎖的能力換回原造型也會保留',
@@ -165,7 +166,15 @@ export const OFFICIAL_UPDATE = {
       url: 'https://notalknote.xyz/survivor-io-frozen-realm-adventure-event-guide-2026/',
     },
     {
-      name: '感恩節限時禮包｜別說筆記 11 月 27 日更新',
+      name: '大雪限時禮包｜日本官方公告原圖',
+      url: 'https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg',
+    },
+    {
+      name: '官方禮包兌換入口',
+      url: 'https://gift.survivorio.com/',
+    },
+    {
+      name: '大雪禮包碼｜別說筆記 12 月 7 日更新',
       url: 'https://notalknote.xyz/%e3%80%90%e5%99%a0%e5%99%a0%e7%89%b9%e6%94%bb%e3%80%91%e7%84%a1%e8%aa%b2%e6%94%bb%e7%95%a5/',
     },
     {
@@ -372,6 +381,17 @@ export const OFFICIAL_UPDATE = {
 };
 
 export const GUIDES: Guide[] = [
+  {
+    id: 'major-snow-gift-2026',
+    category: '關卡',
+    title: '大雪禮包碼｜領 300 寶石與軍備鑰匙',
+    description: '日本官方公布限時序號 majorsnow26，有效至臺灣時間 2026 年 12 月 21 日 23:59，限量且每人限領一次。',
+    level: '進階',
+    readTime: '1 分鐘',
+    updated: '12/08',
+    tags: ['限時禮包', '5.4.1 官方公告'],
+    takeaways: ['獎勵為 300 寶石、1 把 S 級軍備鑰匙、1,000 個寵物餅乾與 2,000 份能量精華', '從一般瀏覽器開啟官方禮包兌換頁，依頁面指示登入及輸入小寫序號', '換完到遊戲信箱確認入帳，開箱活動按實際鑰匙餘額重算'],
+  },
   {
     id: 'xeno-form',
     category: '寵物',

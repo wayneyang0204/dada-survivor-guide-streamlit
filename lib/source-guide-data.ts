@@ -26,6 +26,16 @@ export const SOURCE_API_URL =
 
 export const SOURCE_GUIDES: SourceGuide[] = [
   {
+    id: 'major-snow-gift-2026',
+    category: '關卡活動',
+    title: '大雪禮包碼｜免費寶石與軍備鑰匙',
+    updated: '2026/12/08',
+    status: '現行',
+    summary: '5.4.1 查核。官方序號 majorsnow26 有效至臺灣時間 2026 年 12 月 21 日 23:59，限量且每人限領一次。「別說筆記」12 月 7 日更新亦列出相同序號。',
+    actions: ['準備小寫序號 majorsnow26，使用一般瀏覽器開啟官方兌換頁並依提示登入', '回遊戲信箱確認 300 寶石、1 把 S 級軍備鑰匙、1,000 個寵物餅乾及 2,000 份能量精華', '以實際入帳量記入資源，開箱前重新檢查活動倒數與里程碑差額'],
+    sourceUrl: 'https://gift.survivorio.com/',
+  },
+  {
     id: 'xeno-form',
     category: '特工寵物',
     title: '異寵化形｜首批三種造型與材料門檻',

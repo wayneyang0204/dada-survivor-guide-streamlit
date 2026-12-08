@@ -20,6 +20,9 @@ SOURCES = {
     "december_upgrade_timeline": ("第三方時程表｜異寵化形與冰霜戰靴異星神煉", "https://garrytools.com/timeline", "2026-11-10"),
     "december_japan_calendar": ("日本官方社群｜十二月更新行事曆原圖", "https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg", None),
     "japan_official_repost": ("日本官方社群貼文公開轉載｜毀滅戰甲、載具同步率與十二月活動", "https://www.sotwe.com/Survivor_ioJP?lang=en", None),
+    "major_snow_official": ("日本官方社群｜大雪限時禮包公告原圖", "https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg", "2026-12-07"),
+    "major_snow_community": ("別說筆記｜大雪禮包碼（12月7日更新）", "https://notalknote.xyz/%e3%80%90%e5%99%a0%e5%99%a0%e7%89%b9%e6%94%bb%e3%80%91%e7%84%a1%e8%aa%b2%e6%94%bb%e7%95%a5/", "2026-12-07"),
+    "gift_redemption": ("官方禮包兌換入口｜12月8日查核", "https://gift.survivorio.com/", "2026-12-08"),
     "frozen_realm_official": ("官方臺灣蘋果商店｜冰雪世界探險活動卡", "https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6835772068", None),
     "frozen_realm_community": ("別說筆記｜冰雪世界探險本期里程碑與雪花商店", "https://notalknote.xyz/survivor-io-frozen-realm-adventure-event-guide-2026/", "2026-11-28"),
     "thanksgiving_community": ("別說筆記｜感恩節限時禮包入口（11月27日更新）", "https://notalknote.xyz/%e3%80%90%e5%99%a0%e5%99%a0%e7%89%b9%e6%94%bb%e3%80%91%e7%84%a1%e8%aa%b2%e6%94%bb%e7%95%a5/", "2026-11-27"),
@@ -116,6 +119,31 @@ def entry(slug, category, title, summary, verdict, source_keys, sections, *,
 
 
 FIELD_GUIDES = [
+    entry("major-snow-gift-2026", "活動玩法", "大雪禮包碼｜領300寶石與軍備鑰匙",
+        "日本官方公布小寫序號 majorsnow26。換算至臺灣時間2026年12月21日23:59，限量且每人限領一次。別說筆記12月7日更新也列出同一組序號。",
+        "用一般瀏覽器開啟官方兌換頁，領到後確認遊戲信箱的寶石與鑰匙。開箱活動依實際入帳後的庫存重算。",
+        ["major_snow_official", "japan_official_repost", "major_snow_community", "gift_redemption"], [
+            table("序號與期限", ["項目", "官方公告"], [
+                ["序號", "majorsnow26"],
+                ["臺灣時間", "2026年12月21日23:59截止"],
+                ["領取限制", "限量且每人限領一次"]]),
+            table("禮包內容", ["品項", "數量"], [
+                ["寶石", "300"],
+                ["S級軍備鑰匙", "1"],
+                ["寵物餅乾", "1,000"],
+                ["能量精華", "2,000"]]),
+            procedure("怎麼領取", "用手機或電腦的一般瀏覽器開啟官方禮包兌換入口。",
+                "依官方頁面提示登入及驗證，確認遊戲內玩家編號與序號後送出。",
+                "回遊戲信箱領取，再查看開箱活動的實際差額。"),
+        ], entrypoint="官方禮包兌換頁 → 遊戲信箱",
+        stop="已領取、逾期或官方頁顯示額滿時結束。",
+        after="依實際入帳更新庫存，再決定活動要開的箱數。",
+        takeaways=["序號為 majorsnow26", "臺灣時間12月21日23:59截止，限量", "300寶石、1把S級軍備鑰匙與寵物及特工養成資源"],
+        caution="期限與獎勵採日本官方公告，公告時間減1小時即為臺灣時間。實際資格與庫存以官方兌換頁及遊戲信箱為準。",
+        related=["daily-resource-ledger", "fashion-show-preview"], keywords="大雪禮包碼 大雪 兌換碼 序號 鑰匙 寶石 majorsnow26",
+        status="5.4.1查核｜官方限時禮包", checked="2026-12-08",
+        faq=[("兌換成功後去哪領？", "到遊戲信箱確認。開箱活動以實際領到並可使用的鑰匙為準。")]),
+
     entry("xeno-form", "寵物與關卡", "異寵化形｜首批三隻與碎片投入門檻",
         "臺灣官方卡確認5.4.1已開放警長咕咕雞、玩偶裝卡皮、海軍噗噗豚。對應異寵覺醒5星後，從寵物詳情進入化形頁。",
         "先看現有出戰和助戰誰能用。選到會長期編入的異寵，再按遊戲預覽補解鎖和下一個有效等級；還沒選定就保留碎片自選箱。",
