@@ -96,7 +96,7 @@ def test_version_541_keeps_prior_release_notes_and_feature_status():
     schedule_rows = next(section['rows'] for section in guide['sections'] if section['title'] == '日本官方十二月行事曆')
     schedule = {feature: status for feature, status, _ in schedule_rows}
     assert schedule['異寵化形與時裝秀'] == '12月4日'
-    assert schedule['冰霜戰靴異星神煉、風箏棋盤活動（暫譯）'] == '12月10日'
+    assert schedule['冰霜戰靴異星神煉、風箏幸運棋'] == '12月10日'
     assert schedule['戰令換季及調整獎勵'] == '12月17日'
     assert schedule['載具極限強化、通用單元模組與冬日海域活動（名稱暫譯）'] == '12月28日'
     assert any(url == 'https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg' for _, url in guide['sources'])
@@ -138,6 +138,17 @@ def test_fashion_show_keeps_card_window_separate_from_play_and_budget():
     assert offers['覺醒水晶自選箱（頂部）'][0] == '1,250枚高級徽章／箱'
     assert '若預覽為同樣15顆' in offers['覺醒水晶自選箱（頂部）'][1]
     assert offers['寵物箱／收藏品箱鑰匙'][0] == '320枚普通徽章／把'
+
+
+def test_kite_flyer_separates_dice_and_stars_from_apple_card_display():
+    guide = content.get_guide('kite-flyer-board-2026', content.GUIDES)
+    dates, dice, stars, _ = guide['sections']
+    assert dates['rows'][0][1] == '12月10日00:00至12月16日00:00'
+    assert dates['rows'][1][1] == '12月10日00:00至12月14日23:59'
+    counts = dict(dice['rows'])
+    assert sum(int(counts[x]) for x in ('每日登入', '主線任務', '快速巡邏', '特別行動')) == int(counts['非開箱任務合計']) == 126
+    assert int(counts['非開箱任務合計']) + int(counts['初始骰子']) + int(counts['開滿600箱額外']) == 322
+    assert dict(stars['rows'])['220'] == '1個神器核心自選箱'
 
 
 def test_major_snow_gift_has_taiwan_end_time_and_official_redemption_link():

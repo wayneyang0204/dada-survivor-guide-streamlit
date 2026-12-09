@@ -127,3 +127,14 @@ def test_fashion_show_follows_frozen_realm_exchange_and_uses_earlier_play_cutoff
     assert not exchange['can_spend']
     end = event_phase(fashion, datetime.fromisoformat('2026-12-10T00:00:00+08:00'))
     assert end['state'] == 'ended' and not end['can_spend']
+
+
+def test_kite_flyer_takes_over_at_end_of_fashion_exchange_and_has_no_exchange_phase():
+    kite = match_event_playbook('風箏幸運棋活動開啟！')
+    assert kite['official_event_id'] == '6835781294' and kite['unit'] == '累計星星'
+    today = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-12-09T09:00:00+08:00'))
+    assert today['state'] == 'exchange' and today['guides'][0] == 'fashion-show-preview'
+    start = current_playbook(EVENT_PLAYBOOKS, datetime.fromisoformat('2026-12-10T00:00:00+08:00'))
+    assert start['state'] == 'active' and start['guides'][0] == 'kite-flyer-board-2026'
+    end = event_phase(kite, datetime.fromisoformat('2026-12-15T00:00:00+08:00'))
+    assert end['state'] == 'ended' and not end['can_spend']

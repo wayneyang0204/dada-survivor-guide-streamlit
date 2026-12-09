@@ -53,7 +53,8 @@ def current_playbook(models: list[dict], now: datetime | None = None) -> dict:
                ('到期前領完','核對遊戲內商店倒數並領取；遊玩期已結束，不補鑽、不再開箱追里程碑。'))
         title=model['name']+'：現在只處理兌換'; stop='只用已有代幣；兌換截止後停止沿用本期商店。'
     elif phase['state']=='upcoming':
-        steps=(('先保留資源','現在不為尚未開始的活動開箱或花寶石。'),('開放後先領免費項目','對照本期任務、累計獎勵與商店；官方活動卡沒有公開的數值不預填。'),
+        verify_rewards = '對照本期任務和累計獎勵，按遊戲顯示核對數值。' if model.get('has_exchange_shop') is False else '對照本期任務、累計獎勵與商店；官方活動卡沒有公開的數值不預填。'
+        steps=(('先保留資源','現在不為尚未開始的活動開箱或花寶石。'),('開放後先領免費項目',verify_rewards),
                ('再選需要的里程碑','把獎勵對應到目前缺口；沒有完整任務與價格表，不估固定免費量或必需鑽數。'))
         title=model['name']+'：開放前先留鑰匙';stop='看到遊戲本期介面與價格後，才決定是否投入。'
     else:
