@@ -32,7 +32,7 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/'))
+        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
@@ -219,10 +219,13 @@ def test_golden_autumn_store_recomputes_chest_breakpoints_from_mission_rows():
 
 def test_boots_guide_does_not_reuse_old_routes_as_alien_forge_data():
     guide = content.get_guide('ss-boots-check', content.GUIDES)
-    rendered = str(guide)
-    assert '5.4.0' in rendered and '異星神煉即將開啟' in rendered
-    assert '舊E／V效果' in rendered
-    assert '沒有精確效果、解鎖條件或成本' in guide['caution']
+    official, triggers, costs, older, *_ = guide['sections']
+    assert '5.4.1已開放' in guide['summary']
+    assert dict(official['rows'])['解鎖門檻'] == '永恆與破壞神鑄合計至少8星'
+    assert '官方' in official['title'] and '社群' in triggers['title']
+    assert [row[1] for row in costs['rows'] if row[0] in ('5級', '10級', '13級')] == ['10個', '36個', '60個']
+    assert '舊E／V效果' in older['title']
+    assert '12級' in str(costs) and '200%' in str(costs) and '80%' in str(costs)
 
 
 def test_castle_cards_separates_no_chest_tickets_from_chest_costs():
