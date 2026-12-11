@@ -26,6 +26,16 @@ export const SOURCE_API_URL =
 
 export const SOURCE_GUIDES: SourceGuide[] = [
   {
+    id: 'version-5-5-0',
+    category: '最新系統',
+    title: '5.5.0 官方預告｜裝置更新與功能開放時間',
+    updated: '2026/12/11',
+    status: '需版本核對',
+    summary: '5.5.0 已公告。安卓預計 12 月 10 日至 12 日分批釋出，蘋果版依審核進度。臺灣公開商店查核時仍列 5.4.1。',
+    actions: ['有更新後先查第 361～365 章與對應挑戰，再看自訂典藏館新套組與實際門檻', '逃離行動預計新增賽季特工輪替，待當季名單公布再決定養成對象', '載具極限強化與通用模組預告 12 月 28 日。聖誕與冬日海域活動按遊戲倒數與獎勵判斷'],
+    sourceUrl: 'https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg',
+  },
+  {
     id: 'ss-boots-check',
     category: '裝備養成',
     title: '冰霜戰靴異星神煉｜合計 8 星後怎麼升',

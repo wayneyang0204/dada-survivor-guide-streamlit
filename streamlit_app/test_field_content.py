@@ -32,7 +32,7 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/'))
+        assert source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/','https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg','https://pbs.twimg.com/media/HZJiZaObUAARewc.jpg'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
@@ -100,6 +100,16 @@ def test_version_541_keeps_prior_release_notes_and_feature_status():
     assert schedule['戰令換季及調整獎勵'] == '12月17日'
     assert schedule['載具極限強化、通用單元模組與冬日海域活動（名稱暫譯）'] == '12月28日'
     assert any(url == 'https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg' for _, url in guide['sources'])
+
+
+def test_version_550_keeps_device_rollout_and_feature_activation_separate():
+    guide = content.get_guide('version-5-5-0', content.GUIDES)
+    platforms, features, _ = guide['sections']
+    assert all('5.4.1' in row[2] for row in platforms['rows'])
+    feature_status = {name: status for name, status, _ in features['rows']}
+    assert feature_status['主線361～365章與對應挑戰'] == '列入5.5.0內容'
+    assert '名單待公布' in feature_status['逃離行動特工輪替']
+    assert '12月28日' in feature_status['載具極限強化與通用模組（暫譯）']
 
 
 def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
