@@ -173,35 +173,117 @@ def apply_priority_answer(question, label):
     next_ids = {q['id'] for q in intake.questions({**before, **values})}
     st.session_state['quick_requested'] = next((key for key in branches.get(question['id'], ()) if key in next_ids), None)
     st.session_state['decision_resource'] = '自動排序'
-    save(values)
+    save(values, in_route_callback=True)
+
+
+def undo_priority_answer():
+    from decision_ui import save
+    previous = st.session_state.pop('quick_answer_undo', None)
+    if not previous or previous["revision"] != st.session_state.get("editor_revision", 0):
+        return
+    st.session_state.pop('quick_requested', None)
+    st.session_state['decision_resource'] = '自動排序'
+    save(previous['before'], restoring=True, in_route_callback=True)
+
+
+def confirm_pet_materials(token):
+    import next_step as engine
+    from decision_ui import profile, save
+    p = profile()
+    pet = next((item for item in engine.roadmap(p)["queue"] if item["id"]=="pet_umbral"), None)
+    if pet and engine.action_token(p, pet) == token:
+        st.session_state['quick_answer_undo'] = {'before': p, 'title': pet["title"]+"材料已齊",
+            'revision': st.session_state.get('editor_revision', 0) + 1}
+        save({"pet_preview_matches": True, "pet_materials_ready": True}, in_route_callback=True)
+
+
+FOCUS_TOPICS = {
+    "compare": ("收藏與寵物", ("hall", "drone", "dark_matter", "pet", "pet_skills", "pet_star", "neck", "memory")),
+    "pet": ("主戰寵物", ("pet", "pet_skills", "pet_star")),
+    "collection": ("收藏品", ("drone", "dark_matter", "neck", "memory")),
+    "weapon": ("雙絕槍", ("weapon", "weapon_e")),
+    "hall": ("典藏空槽", ("hall",)),
+}
+
+
+def focus_questions(topic):
+    st.session_state.pop("quick_requested", None)
+    if topic is None:
+        st.session_state.pop("question_focus", None)
+        return
+    _, ids = FOCUS_TOPICS[topic]
+    st.session_state["question_focus"] = topic
+    st.session_state["quick_skipped"] = {k:v for k,v in st.session_state.get("quick_skipped", {}).items() if k not in ids}
+
+
+def comparison_strip(p):
+    """Keep global rank visible when only two of the systems are being checked."""
+    import next_step as engine
+    if st.session_state.get("question_focus") != "compare":
+        return
+    systems = ("普通典藏館", "進階典藏館", "收藏品", "寵物")
+    queue = [step for step in engine.roadmap(p)["queue"] if step["system"] in systems]
+    if not queue:
+        return
+    with st.container(key="compare_strip"):
+        st.markdown("**收藏與寵物順位**")
+        for item in queue:
+            st.markdown(f'<div class="compare-row"><b>{item["rank"]:02d}</b>'
+                        f'<span>{html.escape(item["title"])}</span><small>{html.escape(item["status"])}</small></div>', unsafe_allow_html=True)
+        pet = next((item for item in queue if item["system"] == "寵物"), None)
+        collection = next((item for item in queue if item["system"] != "寵物"), None)
+        if not pet or not collection:
+            st.caption("另一項尚無可比較的目標。補充下方現況後會重新排序。")
+        elif queue[0]["status"] == "現在可做":
+            st.caption("先用已有的收藏填空槽，再花材料。")
+        elif queue[0]["status"] == "材料已足":
+            st.caption("先做材料已齊的目標。兩邊材料分開計算。")
+        elif pet["id"] == "pet_skills":
+            st.caption("先檢查已解鎖的出戰、助戰技能，裝好後才比較寵物覺醒。")
+        elif pet["status"] == collection["status"]:
+            st.caption("兩邊都還沒確認能完成。先核對排前面的目標，若另一項先備齊，順位會改變。")
+        else:
+            st.caption("目前先列出已知缺額的目標。另一邊材料若已齊，可先完成。")
+        if pet and pet["id"] == "pet_umbral" and pet["status"] != "材料已足":
+            with st.popover("核對幽暗之靈材料", width="stretch"):
+                st.write(pet["title"] + " · " + pet["effect"])
+                st.caption("請對照遊戲預覽，確認升到目標的全部本體、碎片及核心。")
+                token = engine.action_token(p, pet)
+                st.button("效果一致，整段材料也已齊", key=f"verify_pet_{token}", width="stretch",
+                          on_click=confirm_pet_materials, args=(token,))
 
 
 def priority_questions(p):
     """One useful question in place, with no inventory or full-profile form."""
     import priority_intake as intake
-    from decision_ui import save
+    import next_step as engine
     if p['mode'] == '新版區域行動' or p['growth_focus'] == '生存不足':
+        if st.session_state.get("question_focus"):
+            st.caption("目前先處理區域行動或生存問題。切回首領模式與輸出目標後，再比較養成。")
+            st.button("取消限定項目", on_click=focus_questions, args=(None,), type="tertiary")
         return
     questions = intake.questions(p)
+    focus = FOCUS_TOPICS.get(st.session_state.get("question_focus"))
+    if focus:
+        name, ids = focus
+        questions = sorted((q for q in questions if q["id"] in ids), key=lambda q: ids.index(q["id"]))
     skipped = st.session_state.get('quick_skipped', {})
-    pending = intake.remaining(p, skipped)
+    pending = [q for q in questions if skipped.get(q['id']) != q['token']]
     requested = st.session_state.get('quick_requested')
     question = next((q for q in pending if q['id'] == requested), next(iter(pending), None))
     with st.container(key='priority_intake'):
         st.markdown('<div id="priority-questions"></div>', unsafe_allow_html=True)
+        if focus:
+            st.markdown(f"**只問{name}**　排序仍包含已填的其他項目。")
+            st.button("改看全部升級項目", key="exit_focus", on_click=focus_questions, args=(None,), type="tertiary")
         known = intake.context_labels(p)
         st.caption('已帶入：' + '、'.join(known) if known else '只選目前現況，不用先填材料數量。')
         previous = st.session_state.get('quick_answer_undo')
         if previous and previous['revision'] == st.session_state.get('editor_revision', 0):
-            import next_step as engine
             if first := engine.recommend(p)['primary']:
                 st.markdown(f'<div class="intake-result" role="status"><span>更新後的第一步 · {html.escape(first["status"])}</span>'
                     f'<b>{html.escape(first["title"])}</b><a href="#upgrade-priority" target="_self">查看操作 ↑</a></div>', unsafe_allow_html=True)
-            if st.button('撤回回答：' + previous['title'], key='undo_quick_answer', type='tertiary'):
-                st.session_state.pop('quick_answer_undo', None)
-                st.session_state.pop('quick_requested', None)
-                st.session_state['decision_resource'] = '自動排序'
-                save(previous['before'], restoring=True)
+            st.button('撤回回答：' + previous['title'], key='undo_quick_answer', type='tertiary', on_click=undo_priority_answer)
         if question:
             st.markdown('<span class="intake-label">補一項現況，立即重排</span>'
                         f'<h3 class="intake-question">{html.escape(question["title"])}</h3>'
@@ -210,16 +292,16 @@ def priority_questions(p):
             if len(options) <= 3:
                 # One tap per observation. No default answer and no Save button.
                 for i, (label, values) in enumerate(options):
-                    if st.button(label, key=f'answer_{question["id"]}_{i}', width='stretch'):
-                        apply_priority_answer(question, label)
+                    st.button(label, key=f'answer_{question["id"]}_{i}', width='stretch',
+                              on_click=apply_priority_answer, args=(question, label))
             else:
                 count = 2 if question['id'] == 'pet' else 3
                 for start in range(0, len(options), count):
                     cells = st.columns(count, gap='small')
                     for i, (label, _) in enumerate(options[start:start+count], start):
                         with cells[i-start]:
-                            if st.button(label, key=f'answer_{question["id"]}_{i}', width='stretch'):
-                                apply_priority_answer(question, label)
+                            st.button(label, key=f'answer_{question["id"]}_{i}', width='stretch',
+                                      on_click=apply_priority_answer, args=(question, label))
             st.caption(question['entry'])
             later, other = st.columns(2, gap='small')
             with later:
@@ -235,6 +317,10 @@ def priority_questions(p):
                             st.rerun()
         elif questions:
             st.write('其餘問題已先跳過。現有建議只比較已知配置。')
+        elif focus:
+            st.write(f'{name}已核對完畢。')
+            if not engine.priority_brief(p)['primary']:
+                st.caption('這組答案還沒有可列出的升級。可以改看其他項目，或到「我的配置」補充技能與材料。')
         elif p['mode'] != '新版區域行動' and p['growth_focus'] != '生存不足':
             st.write('快速核對已完成。材料不必全填，想算哪一步的缺額再展開那一步。')
             st.caption('SS套裝、進階典藏與其他寵物的完整節點，仍可在「我的配置」補充。')

@@ -63,7 +63,7 @@ def complete_step(step: dict) -> None:
         st.error(str(exc))
 
 
-def save(values: dict, completed_title: str | None = None, restoring: bool = False) -> None:
+def save(values: dict, completed_title: str | None = None, restoring: bool = False, *, in_route_callback=False) -> None:
     try:
         before = profile()
         combined = engine.clean_profile({**before, **values})
@@ -82,6 +82,10 @@ def save(values: dict, completed_title: str | None = None, restoring: bool = Fal
         st.session_state["profile_updated"] = datetime.now().isoformat(timespec="minutes")
         st.session_state["editor_revision"] = st.session_state.get("editor_revision", 0)+1
         st.session_state["_reset_decision_widgets"] = True
+        if in_route_callback:
+            # A button callback already precedes the render. A second rerun can
+            # interrupt a navigation click and briefly leave two primary cards.
+            return
         st.session_state["profile_notice"] = "配置已儲存，升級順序已重算。"
         st.session_state["pending_navigation"] = "下一步"
         st.rerun()
@@ -485,7 +489,12 @@ def render_home() -> None:
             if st.button("撤回剛才紀錄", width="stretch"):
                 undo_completion()
     if first_visit:
-        from quick_ui import decision_desk, intake
+        from quick_ui import decision_desk, intake, FOCUS_TOPICS, focus_questions
+        if focus := FOCUS_TOPICS.get(st.session_state.get("question_focus")):
+            st.caption("可以略過角色。先用末世迴響模式，之後可在「我的配置」切換。")
+            if st.button(f"直接核對{focus[0]} →", key="start_focus", type="primary", width="stretch"):
+                save({"mode": engine.MODES[0]})
+            st.button("取消限定項目", on_click=focus_questions, args=(None,), type="tertiary")
         st.caption('選主位與覺醒，或先比較其他系統。不用先查庫存。')
         pick, paste = st.tabs(['點選角色', '貼一行配置'])
         with pick, st.container(key="onboarding"):
@@ -505,16 +514,20 @@ def render_home() -> None:
                         save({"mode": mode, "survivor": hero, "awakening": level})
                 if st.form_submit_button('角色稍後填，先看其他升級'):
                     save({'mode': mode})
+                if not focus and st.form_submit_button('只比較收藏與寵物'):
+                    focus_questions("compare")
+                    save({'mode': mode})
         with paste:
             intake(save,"route")
         st.caption('資料只保留於本次連線；可用「備份與匯入」留存紀錄。')
         with st.expander('先查問題，不建立配置'):
             decision_desk("route")
         return
-    from quick_ui import contextual_brief, contextual_details, intake, priority_questions
+    from quick_ui import contextual_brief, contextual_details, intake, priority_questions, comparison_strip
     plan = engine.priority_brief(p)
     if plan['primary'] or plan['technology_hint']:
         contextual_brief(p, show_details=False)
+        comparison_strip(p)
         render_character_pause(p)
         priority_questions(p)
         contextual_details(p, plan)
@@ -585,7 +598,14 @@ def render_character_pause(p: dict) -> None:
 def render_profile() -> None:
     reset_saved_widget_drafts()
     p = profile()
-    page_heading("我的配置", "選一個系統更新，儲存後回到升級路線。留白＝未知；0＝沒有。")
+    page_heading("我的配置", "只改有變動的項目。留白代表未知，0 代表沒有。")
+    step = None
+    if st.session_state.get("player_profile"):
+        from priority_intake import context_labels
+        labels = context_labels(p)
+        st.caption(p["mode"] + (" · 已填 " + "、".join(labels) if labels else " · 尚未填入裝備或角色"))
+        if step := engine.recommend(p)["primary"]:
+            st.button("回到升級路線 · " + step["title"], key="resume_profile", on_click=navigate, args=("下一步",), width="stretch")
     from quick_ui import intake
     with st.expander("不想逐項填？貼一行更新"):
         intake(save,"profile")
@@ -599,7 +619,8 @@ def render_profile() -> None:
         with nav:
             with st.container(key="profile_nav"):
                 section = st.radio("這次更新哪一項", sections, key="profile_section", label_visibility="collapsed")
-            st.button("← 回到升級路線", on_click=navigate, args=("下一步",), width="stretch")
+            if not step:
+                st.button("← 回到升級路線", on_click=navigate, args=("下一步",), width="stretch")
             render_backup(p)
         with editor:
             with st.container(key="profile_editor"):

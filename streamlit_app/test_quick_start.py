@@ -143,7 +143,7 @@ def test_ss_recipe_article_calculates_without_number_inputs():
     by_label(app.selectbox,'目標階級').set_value(5).run()
     assert not app.exception and len(app.number_input)==0
     text='\n'.join(m.value for m in app.markdown)
-    assert '<td>13</td>' in text and '<td>140</td>' in text
+    assert '<td data-field="核心">13</td>' in text and '<td data-field="陣營之石">140</td>' in text
 
 
 def test_planner_article_returns_to_configuration_instead_of_losing_place():

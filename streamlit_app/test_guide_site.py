@@ -82,10 +82,9 @@ def test_every_core_article_has_a_working_direct_link_and_full_content(slug):
     assert not a.exception
     assert a.radio[0].value == "資料庫"
     text = "\n".join(m.value for m in a.markdown)
-    guide = content.get_guide(slug, content.GUIDES)
+    guide = content.get_guide(slug, content.all_guides())
     assert guide["title"] in text
-    from activity_status import event_phase
-    archived=guide.get('starts_at') and event_phase(guide)['state'] in ('exchange','ended')
+    archived=guide.get('phase',{}).get('state') in ('exchange','ended')
     assert ('原期攻略重點' if archived else '先看結論') in text and "常見問題" in text and "資料來源" in text
     assert "本文目錄" in text and "guide-part-1" in text
     assert a.warning

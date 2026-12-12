@@ -45,9 +45,18 @@ def open_guide(slug: str) -> None:
         query_key = "home_guide_search" if page == "攻略首頁" else "guide_query"
         st.session_state["article_origin"] = {
             "page": page, "query": st.session_state.get(query_key, ""),
+            "slug": slug,
             "category": st.session_state.get("home_topic" if page == "攻略首頁" else "guide_topic", "全部"),
         }
+        if page=="活動":
+            st.session_state["article_origin"]["activity"] = {
+                k:v for k,v in st.session_state.items()
+                if k=="activity_selection" or k.startswith(("quick_gap_", "event_current_", "event_target_", "event_days_",
+                    "event_free_", "event_yield_", "event_price_", "event_gems_", "event_advanced_"))
+            }
     st.session_state["article_slug"] = slug
+    recent = st.session_state.get("recent_guides", [])
+    st.session_state["recent_guides"] = [slug, *(item for item in recent if item != slug)][:4]
     st.session_state["pending_navigation"] = "資料庫"
     st.query_params["guide"] = slug
     st.session_state["seen_guide_query"] = slug
@@ -69,6 +78,8 @@ def return_to_guides(category: str) -> None:
     clear_article()
     page = origin["page"] if origin["page"] in ("攻略首頁", "資料庫", "下一步", "我的帳號", "活動") else "資料庫"
     if page not in ("攻略首頁", "資料庫"):
+        if page=="活動":
+            st.session_state.update(origin.get("activity", {}))
         st.session_state["pending_navigation"] = page
         return
     query_key = "home_guide_search" if page == "攻略首頁" else "guide_query"
@@ -88,8 +99,11 @@ def open_collectible_catalog() -> None:
 
 def open_tool(resource: str | None = None, activity: bool = False) -> None:
     clear_article()
-    if resource:
-        st.session_state["decision_resource"] = resource
+    if not activity:
+        if resource:
+            st.session_state.pop("question_focus", None)
+        st.session_state["decision_resource"] = resource or "自動排序"
+        st.session_state.pop("route_selected_id", None)
     if activity:
         from activity_status import current_playbook
         from data_engine import EVENT_PLAYBOOKS
@@ -138,14 +152,19 @@ def render_featured(guides: list[dict]) -> None:
     from activity_status import current_playbook, event_phase
     from data_engine import EVENT_PLAYBOOKS
     brief=current_playbook(EVENT_PLAYBOOKS)
-    first=brief['guides'][0] if brief['state']!='unknown' else 'matrix-squad-preview'
+    version = max((g for g in guides if g['slug'].startswith('version-')), key=lambda g:g['checked'])
+    first=brief['guides'][0] if brief['state']!='unknown' else version['slug']
     upcoming=next((m for m in EVENT_PLAYBOOKS if m.get('guide_slug') and m['guide_slug']!=first and event_phase(m)['state']=='upcoming'),None)
-    third=upcoming['guide_slug'] if upcoming else 'elaine-build'
+    first_item = (first, brief['label'], brief['title']+' →') if brief['state']!='unknown' else (first, '版本更新', version['title']+' →')
+    if upcoming:
+        third_item = (upcoming['guide_slug'], '下一檔預告', upcoming['name']+'：先看已確認內容 →')
+    elif first != version['slug']:
+        third_item = (version['slug'], '版本更新', version['title']+' →')
+    else:
+        third_item = ('elaine-build', '特工與寵物', '伊狑：先查第二寵上限 →')
     with st.container(key="featured_guides"):
         columns = st.columns(3, gap="medium")
-        for column, slug, label, heading in zip(columns, (first, "ss-material-recipes", third),
-                                       (brief['label'] if brief['state']!='unknown' else '版本更新', "材料查表", '下一檔預告' if upcoming else "特工與寵物"),
-                                       (brief['title']+' →' if brief['state']!='unknown' else '矩陣小隊：已確認與待確認 →', "SS神鑄：不用手算材料 →", upcoming['name']+'：先看已確認內容 →' if upcoming else "伊狑：先查第二寵上限 →")):
+        for column, (slug, label, heading) in zip(columns, (first_item, ("ss-material-recipes", "材料查表", "SS神鑄：不用手算材料 →"), third_item)):
             guide = content.get_guide(slug, guides)
             if guide is None:
                 continue
@@ -154,14 +173,14 @@ def render_featured(guides: list[dict]) -> None:
                 article_button(guide, "featured", heading)
                 is_event=slug==brief['guides'][0] and brief['state']!='unknown'
                 st.caption(brief['action'] if is_event else guide["summary"])
-                points=[heading for heading,_ in brief['steps'][:2]] if is_event else guide.get('takeaways',[])[:2]
+                points=[text for _,text in brief['steps'][:2]] if is_event else guide.get('takeaways',[])[:2]
                 st.markdown('<ul class="feature-points">'+''.join(f'<li>{html.escape(point)}</li>' for point in points)+'</ul>',unsafe_allow_html=True)
 
 
 def render_quick_queries() -> None:
     with st.container(key="quick_queries"):
         st.caption("常查問題")
-        queries = (("角色之後升什麼", "升級"), ("黃收藏先升哪件", "史詩收藏"),
+        queries = (("角色之後升什麼", "下一步升級"), ("黃收藏先升哪件", "史詩收藏"),
                 ("協同與連攜", "協同作戰"), ("寵物黃4／紅5", "幽暗"),
                 ("雙生諧振門檻", "諧振"), ("神鑄與混沌", "混沌融合"))
         for start in range(0, len(queries), 3):
@@ -171,19 +190,42 @@ def render_quick_queries() -> None:
                                        args=(query,), width="stretch")
 
 
+def preview(guide: dict, query: str = "") -> tuple[str, str]:
+    if guide["slug"]=="twin-tech-milestones" and (scenario := content.tech_query(query)):
+        name, energy, twin = scenario
+        part = next(part for part in TECH_ROUTES if part.startswith("雙生"+name))
+        result = next_tech_effect(part,energy)
+        prefix = part if twin else "若為"+part
+        if result.get("target"):
+            return (f'{prefix}，{energy:,} → {result["target"]:,}，差 {result["gap"]:,} 能量。{result["effect"]}。',
+                    "只列雙生形態的下一個已收錄效果。普通配件不適用，先確認遊戲預覽。")
+        return prefix+"，"+result["message"], "僅限對應雙生形態。"
+    if guide["slug"]=="divine-fire-team" and "忍者龜" in query:
+        return "先保留現役組合。這篇沒有逐隻忍者龜的覺醒成本與效果，無法判定都要升 R1。", "比較神火隊替換條件。"
+    if phase := guide.get('phase'):
+        if phase['state'] == 'active':
+            return guide["verdict"], phase['action']
+        return phase['action'], ""
+    return content.QUICK_ANSWERS.get(guide["slug"], (guide["summary"], ""))
+
+
 def guide_row(guide: dict, prefix: str, query: str = "") -> None:
     with st.container(key=f"guide_row_{prefix}_{guide['slug']}"):
         st.markdown(f'<div class="guide-meta">{html.escape(guide["category"])} <span>/ {html.escape(guide["status"])}</span></div>', unsafe_allow_html=True)
         article_button(guide, prefix)
-        answer, condition = content.QUICK_ANSWERS.get(guide["slug"], (guide["summary"], ""))
+        answer, condition = preview(guide, query)
         st.write(answer)
         if condition:
-            st.caption("適用：" + condition)
-        if query and not guide.get("reference_only"):
+            st.caption(condition if guide.get('phase') else "適用：" + condition)
+        if query and not guide.get("reference_only") and guide.get("phase", {}).get("state", "active") == "active":
             rows = content.answer_rows(guide, query)
             if rows:
                 facts = "".join(f'<li>{html.escape(" · ".join(row))}</li>' for row in rows)
                 st.markdown(f'<ul class="search-facts">{facts}</ul>', unsafe_allow_html=True)
+            if guide["slug"]=="upgrade-roadmap":
+                st.button("直接比較收藏與寵物 →", key="compare_from_search", on_click=start_comparison, args=("compare",), width="stretch")
+            if guide.get("has_calculator"):
+                st.button("看活動進度與獎勵 →", key=f"event_link_{guide['slug']}", on_click=open_activity, args=(guide['slug'],), width="stretch")
 
 
 def render_catalog_matches(query: str, category: str) -> int:
@@ -226,13 +268,21 @@ def render_results(guides: list[dict], query: str, category: str, prefix: str) -
                 st.button(f'搜尋所有分類（另有 {counts}）', key=f'broaden_{prefix}',
                           on_click=change_search, args=(prefix,), width='stretch')
             st.button('清除搜尋', key=f'clear_{prefix}', on_click=change_search, args=(prefix, True), type='tertiary')
+    catalog_first = query.strip().isdigit()
+    catalog_count = render_catalog_matches(query, category) if catalog_first else 0
+    if content.asks_for_event(query) and core:
+        from live_events import render_updates
+        render_updates()
+        if not core[0].get("phase"):
+            st.info("尚無已核對的本期排程。以下是通用試算方法。")
     for guide in (core[:3] if query.strip() else core):
         guide_row(guide, prefix, query)
     if query.strip() and len(core) > 3:
         with st.expander(f"其他相關詳解（{len(core) - 3}）"):
             for guide in core[3:]:
                 guide_row(guide, prefix, query)
-    catalog_count = render_catalog_matches(query, category)
+    if not catalog_first:
+        catalog_count = render_catalog_matches(query, category)
     if references:
         with st.expander(f"來源摘要與歷史資料（{len(references)}）", expanded=not core and not catalog_count):
             for guide in references:
@@ -249,6 +299,30 @@ def render_results(guides: list[dict], query: str, category: str, prefix: str) -
                 article_button(guide, prefix + "_suggested")
 
 
+def start_comparison(topic: str | None) -> None:
+    from quick_ui import focus_questions
+    focus_questions(topic)
+    open_tool()
+
+
+def home_brief() -> None:
+    from activity_status import current_playbook
+    from data_engine import EVENT_PLAYBOOKS
+    from next_step import priority_brief
+    if saved := st.session_state.get("player_profile"):
+        plan = priority_brief(saved)
+        if step := plan["primary"]:
+            st.markdown(f'<div class="resume-line"><span>{html.escape(plan["label"])}</span><strong>{html.escape(step["title"])}</strong></div>', unsafe_allow_html=True)
+    event = current_playbook(EVENT_PLAYBOOKS)
+    if event["state"] == "unknown":
+        st.caption("本期活動待核對，先保留鑰匙與寶石。")
+        return
+    model = next(m for m in EVENT_PLAYBOOKS if m.get("guide_slug")==event["guides"][0])
+    text = model["verdict"] if event["state"]=="active" else event["action"]
+    when = {"active":"遊玩至 "+event["ends"], "exchange":"兌換至 "+event["exchange_ends"], "upcoming":"預計 "+event["starts"]+" 開始"}[event["state"]]
+    st.markdown(f'<aside class="event-strip"><div><strong>{html.escape(model["name"])}</strong><span>{html.escape(when)}（台灣）</span></div><p>{html.escape(text)}</p></aside>', unsafe_allow_html=True)
+
+
 def render_home(legacy: list[dict]) -> None:
     guides = content.all_guides(legacy)
     selected = st.session_state.get("home_topic", "全部")
@@ -257,24 +331,33 @@ def render_home(legacy: list[dict]) -> None:
     detailed_count = sum(not guide.get("reference_only") and
                          (selected == "全部" or guide["category"] == selected) for guide in guides)
     with st.container(key="guide_search_panel"):
-        st.markdown(flight_scene_markup(selected, detailed_count), unsafe_allow_html=True)
-        if selected == '全部' and not st.session_state.get('home_guide_search', '').strip():
+        searching = bool(st.session_state.get('home_guide_search', '').strip())
+        with st.container(key="short_scene" if searching or selected!="全部" else "full_scene"):
+            st.markdown(flight_scene_markup(selected, detailed_count), unsafe_allow_html=True)
+        if selected == '全部' and not searching:
             with st.container(key='home_actions'):
+                home_brief()
                 st.button('看我的下一步 →', key='start_upgrade', on_click=open_tool, width='stretch', type='primary')
                 left, right = st.columns(2, gap='small')
                 left.button('自選箱怎麼選 →', key='start_box', on_click=open_guide, args=('red-choice-box',), width='stretch')
                 right.button('本期活動 →', key='start_event', on_click=open_tool, kwargs={'activity':True}, width='stretch')
-        from live_events import render_updates
-        render_updates()
-        query = st.text_input("搜尋攻略", placeholder="搜尋角色、裝備、收藏品…", max_chars=160, key="home_guide_search")
+        query = st.text_input("搜尋攻略", placeholder="輸入問題、物品名稱或收藏編號", max_chars=160, key="home_guide_search")
         with st.container(key="flight_topics"):
             category = st.radio("攻略分類", ("全部", *content.CATEGORIES), horizontal=True,
                                 format_func=lambda value: TOPIC_LABELS[value], key="home_topic", width="stretch")
-    if query.strip():
+    if searching:
         with st.container(key="guide_search_results"):
             render_results(guides, query, category, "home_search")
         return
     if category == "全部":
+        from live_events import render_updates
+        render_updates()
+        recent = [content.get_guide(slug, guides) for slug in st.session_state.get("recent_guides", [])]
+        if recent:
+            with st.expander("最近讀過 · 本次連線"):
+                for item in recent:
+                    if item:
+                        article_button(item, "recent", "再看 · " + item["title"])
         from quick_ui import decision_desk
         with st.expander('常見養成問題'):
             decision_desk("home")
@@ -287,6 +370,9 @@ def render_home(legacy: list[dict]) -> None:
                 render_directory(guides, category, "home")
             st.button('收藏品圖鑑 →', on_click=open_collectible_catalog, width='stretch')
     else:
+        if category == "活動玩法":
+            from live_events import render_updates
+            render_updates()
         with st.container(key="flight_topic_preview"):
             render_directory(guides, category, "home")
 
@@ -303,6 +389,7 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
             for offset, topic in enumerate(categories[row_start:row_start + 2]):
                 index = row_start + offset
                 entries = [g for g in core if g["category"] == topic]
+                entries.sort(key=lambda g: {"active":0, "exchange":1, "upcoming":2, "ended":4}.get(g.get("phase",{}).get("state"),3))
                 references = [g for g in guides if g.get("reference_only") and g["category"] == topic]
                 with columns[offset]:
                     count = f"{len(entries)} 篇詳解" if entries else f"{len(references)} 篇來源摘要"
@@ -313,7 +400,7 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
                         for guide in shown:
                             with st.container(key=f"directory_{prefix}_{guide['slug']}"):
                                 article_button(guide, prefix)
-                                st.caption(guide["summary"])
+                                st.caption(preview(guide)[0])
                         rest = entries[len(shown):]
                         if rest or not entries:
                             with st.expander(f"瀏覽{topic} · 另{len(rest)}篇" if entries else f"瀏覽{topic}來源", expanded=not entries):
@@ -324,7 +411,7 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
                                 for guide in rest:
                                     with st.container(key=f"directory_{prefix}_{guide['slug']}"):
                                         article_button(guide, prefix)
-                                        st.caption(content.QUICK_ANSWERS.get(guide["slug"], (guide["summary"], ""))[0])
+                                        st.caption(preview(guide)[0])
     st.caption("歷史文章、外部來源與配裝參考：攻略索引。")
 
 
@@ -336,13 +423,27 @@ def render_index(legacy: list[dict]) -> None:
         query = st.text_input("搜尋本站攻略", placeholder="標題、角色、裝備或內文關鍵字", max_chars=160, key="guide_query")
     with topic:
         category = st.selectbox("攻略分類", ("全部", *content.CATEGORIES), key="guide_topic")
-    render_results(guides, query, category, "index")
+    if not query.strip() and category == "全部":
+        render_directory(guides, category, "index")
+        references = [guide for guide in guides if guide.get("reference_only")]
+        if references:
+            with st.expander(f"來源摘要與歷史資料（{len(references)}）"):
+                for guide in references:
+                    guide_row(guide, "index")
+    else:
+        render_results(guides, query, category, "index")
 
 
 def table_markup(columns: list[str], rows: list[list[str]]) -> str:
     head = "".join(f'<th scope="col">{html.escape(cell)}</th>' for cell in columns)
-    body = "".join("<tr>" + "".join(f"<td>{html.escape(str(cell))}</td>" for cell in row) + "</tr>" for row in rows)
-    return f'<div class="guide-table-scroll" role="region" aria-label="攻略門檻表" tabindex="0"><table class="guide-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+    stacked = len(columns) >= 4 or len(columns) == 3 and any(len(str(cell)) > 25 for row in rows for cell in row)
+    def cells(row):
+        for i, cell in enumerate(row):
+            label = f' data-field="{html.escape(columns[i])}"' if stacked else ""
+            yield f'<td{label}>{html.escape(str(cell))}</td>'
+    body = "".join("<tr>" + "".join(cells(row)) + "</tr>" for row in rows)
+    layout = " reading-rows" if stacked else ""
+    return f'<div class="guide-table-scroll{layout}" role="region" aria-label="攻略門檻表" tabindex="0"><table class="guide-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def render_quick_decision(guide: dict) -> None:
@@ -499,11 +600,19 @@ def render_article(slug: str, legacy: list[dict]) -> None:
         st.caption("適用：" + guide["audience"])
     st.markdown(f'<div class="article-dateline"><span>{html.escape(guide["category"])}</span>'
                 f'<span>{html.escape(guide["status"])}</span><span>{html.escape(date + checked)}</span></div>', unsafe_allow_html=True)
-    phase=None
-    if guide.get("starts_at"):
-        from activity_status import event_phase
-        phase=event_phase(guide)
+    phase = guide.get("phase")
+    if phase:
         (st.warning if phase['state']=='ended' else st.info)(phase['label']+' · '+phase['action'])
+    if guide.get("has_calculator") and origin.get("page") != "活動":
+        label = "查看本期階段與活動步驟" if slug in ("time-jigsaw", "beach-treasure") else "查看原期試算" if phase["state"]=="ended" else "看活動進度與獎勵 →"
+        st.button(label, on_click=open_activity, args=(slug,), width="stretch", type="primary")
+    article_query = origin.get("query", "") if origin.get("slug")==slug else ""
+    if article_query:
+        matches = content.answer_rows(guide, article_query)
+        hits = [i for i,part in enumerate(guide["sections"],1) if any(row in matches for row in part.get("rows", []))]
+        if hits:
+            links = "".join(f'<a href="#guide-part-{i}" target="_self">{html.escape(guide["sections"][i-1]["title"])} ↓</a>' for i in hits)
+            st.markdown(f'<nav class="search-jump" aria-label="直接看符合的表格">{links}</nav>', unsafe_allow_html=True)
     toc = "".join(f'<a href="#guide-part-{i}" target="_self">{i:02d} {html.escape(section["title"])}</a>' for i, section in enumerate(guide["sections"], 1))
     toc += '<a href="#guide-cautions" target="_self">適用限制</a>'
     if guide["faq"]:
@@ -518,7 +627,10 @@ def render_article(slug: str, legacy: list[dict]) -> None:
                 heading='原期攻略重點' if phase and phase['state'] in ('exchange','ended') else '先看結論'
                 st.markdown(f'<section class="article-keypoints" aria-label="攻略重點"><h2>{heading}</h2><ul>{items}</ul></section>', unsafe_allow_html=True)
             else:
-                st.markdown(f'<section class="guide-verdict"><h2>先看結論</h2><p>{html.escape(guide["verdict"])}</p></section>', unsafe_allow_html=True)
+                verdict = guide["verdict"]
+                if slug=="twin-tech-milestones" and content.tech_query(article_query):
+                    verdict = " ".join(preview(guide, article_query))
+                st.markdown(f'<section class="guide-verdict"><h2>先看結論</h2><p>{html.escape(verdict)}</p></section>', unsafe_allow_html=True)
             if guide.get("game_entry"):
                 st.markdown(f'''<div class="article-operating" aria-label="實際操作與停止點">
                     <div><span>遊戲入口</span><p>{html.escape(guide['game_entry'])}</p></div>
@@ -528,16 +640,20 @@ def render_article(slug: str, legacy: list[dict]) -> None:
             render_field_tool(guide["slug"])
             if guide.get("takeaways"):
                 st.write(guide["verdict"])
+            topic = {"umbral-soul":"pet", "xeno-assist":"pet", "ordinary-pet-skills":"pet",
+                     "collectible-breakpoints":"collection", "upgrade-roadmap":"compare",
+                     "collection-hall":"hall", "gear-forging":"weapon"}.get(slug)
+            if topic:
+                from quick_ui import FOCUS_TOPICS
+                st.button(f"只核對{FOCUS_TOPICS[topic][0]} →", key="article_focus", on_click=start_comparison, args=(topic,), width="stretch", type="primary")
             if guide["resource"]:
                 st.button("用我的配置排升級順序", on_click=open_tool, args=(guide["resource"],), width="stretch", type="primary")
             elif guide["slug"] == "epic-collectibles":
                 st.button("查完整收藏圖鑑", on_click=open_collectible_catalog, width="stretch")
-            elif guide["slug"] in ("time-jigsaw", "beach-treasure"):
-                st.button("查看本期階段與活動步驟",on_click=open_activity,args=(guide['slug'],),width="stretch",type="primary")
-            elif guide["slug"] in ("event-budget", "autumn-seabed"):
+            elif guide["slug"] == "event-budget":
                 st.button("開啟活動投入試算", on_click=open_tool, kwargs={"activity": True}, width="stretch", type="primary")
             elif guide["slug"] in ("upgrade-roadmap", "red-choice-box"):
-                st.button("用我的配置找下一個門檻", on_click=open_tool, args=("自動排序",), width="stretch", type="primary")
+                st.button("用我的配置找下一個門檻", on_click=start_comparison, args=(None,), width="stretch", type="primary")
             elif guide["slug"] == "resonance-planning":
                 with st.popover("試算諧振差額", width="stretch"):
                     st.caption("門檻請查遊戲的對應配件效果；不預設普通或雙生。這裡不會修改帳號配置。")

@@ -779,19 +779,20 @@ elif 頁面 == "下一步":
 elif 頁面 == "我的帳號":
     _decision_ui.render_profile()
 elif 頁面 == "活動最佳解":
-    _decision_ui.page_heading("活動試算", "計算免費期末進度、目標缺口與補鑽成本。")
+    _decision_ui.page_heading("活動試算", "")
     from live_events import render_updates, latest_cards, unlisted_cards
     render_updates()
     if unlisted_cards(latest_cards(), _data_engine.EVENT_PLAYBOOKS):
         if not st.toggle('查看已收錄活動／歷史試算', key='show_registered_events'):
             st.info('新活動的完整數值尚待收錄；先看上方官方卡，避免把下方舊活動當成新一期。')
             st.stop()
+    if _activity_status.current_playbook(_data_engine.EVENT_PLAYBOOKS)['state']=='unknown':
+        st.info('目前沒有已核對的遊玩或兌換時段。下方資料僅供歷史與復刻比對。')
     # The calculator must not wait for an external editorial feed to render.
     # Live source browsing remains under the explicit latest-articles view.
     全部文章 = [{"title": item["標題"], "date": item["日期"], "excerpt": item["摘要"],
                 "link": item["來源"], "category": "活動攻略" if item["分類"] == "關卡活動" else item["分類"],
                 "freshness": item["狀態"]} for item in 攻略資料]
-    文章即時 = False
     活動備援文章 = [
         {
             "title": "秋日海底探險歷史活動",
@@ -853,12 +854,35 @@ elif 頁面 == "活動最佳解":
     if 活動階段['state'] != 'exchange' and (原期排程["state"] == "ended" or "歷史活動" in 活動模型.get("tags", [])):
         st.warning(原期排程["label"] if 原期排程["state"] == "ended" else "原期已結束，以下數字只供復刻核對或歷史試算。")
         歷史試算已確認 = st.checkbox("我正在核對復刻或做歷史試算，不是依原期排程投入", key=f"historical_event_confirmed_{活動模型['name']}")
-    elif 活動階段['state'] != 'exchange' and 原期排程["state"] != "unknown":
-        st.caption(原期排程["label"])
-
-    st.caption("先核對遊戲內活動名稱與截止時間。文章日期不代表活動仍開放。")
+    活動欄位範圍 = 已選活動['date']+'|'+已選活動['title']+'|'+活動模型.get('starts_at','undated')
+    獎勵節點 = dict(活動模型.get("milestones", ()))
+    快查開啟 = False
     活動結論 = 活動階段['action'] if 活動階段['state'] in ('ended','exchange','upcoming') else str(活動模型.get("verdict") or "先做完免費任務，最後一天再決定是否投入。")
-    st.markdown(f'<div class="event-verdict"><strong>{html.escape(活動階段["label"])}</strong><p>{html.escape(活動結論)}</p></div>', unsafe_allow_html=True)
+    階段標題 = 活動模型['name']+' · '+活動階段['label']
+    if 活動階段['state']=='active':
+        階段標題 = 活動模型['name']+' · 至 '+活動階段['ends']+'（台灣）'
+    st.markdown(f'<div class="event-verdict"><strong>{html.escape(階段標題)}</strong><p>{html.escape(活動結論)}</p></div>', unsafe_allow_html=True)
+    if 獎勵節點 and 活動階段['state']=='active':
+        快查開啟 = st.toggle("只填星數，看各檔還差多少", key=f"quick_gap_{活動欄位範圍}")
+        if 快查開啟:
+            目前進度 = st.number_input("目前活動進度", min_value=0, value=None, step=1, key=f"event_current_{活動欄位範圍}", placeholder="填已入帳的星數，非骰子數")
+            if 目前進度 is not None:
+                下個節點 = next((n for n in 獎勵節點 if n>目前進度), None)
+                st.write(f"下一個已收錄獎勵是{獎勵節點[下個節點]}，還差 **{下個節點-目前進度} 星**。" if 下個節點 else "已達本站列出的最高檔，先領完獎勵。")
+            st.markdown(_guide_ui.table_markup(["星數", "獎勵", "進度"], [[str(n), prize, "待填" if 目前進度 is None else "已達標" if 目前進度>=n else f"差 {n-目前進度} 星"] for n,prize in 獎勵節點.items()]), unsafe_allow_html=True)
+            st.caption("第三方表列重點檔位。落格決定星數，不能直接換算成固定骰子或開箱數。")
+    if 活動模型.get('guide_slug'):
+        連結標題 = "查時光拼圖完整里程碑與兌換表 →" if 活動模型["name"]=="時光拼圖" else "查原期攻略 →" if 活動階段["state"]=="ended" else "查本期完整重點 →"
+        st.button(連結標題, on_click=_guide_ui.open_guide, args=(活動模型['guide_slug'],), width="stretch")
+    st.markdown("### 現在照這個順序做")
+    if 活動階段["state"] not in ("ended", "unknown"):
+        本期行動 = _activity_status.current_playbook([活動模型]) if 活動模型.get('guide_slug') else None
+        for index, step in enumerate([text for _,text in 本期行動['steps']] if 本期行動 else 活動模型['steps'],1):
+            st.markdown(f"{index}. {step}")
+    else:
+        st.caption("先核對遊戲內活動名稱、倒數與本期獎勵。以下僅供歷史或復刻比對。")
+    if 活動階段["state"]=="active":
+        st.caption(活動階段["action"])
     with st.expander("活動規則與獎勵重點"):
         顯示活動重點(
             str(已選活動["title"]),
@@ -866,20 +890,7 @@ elif 頁面 == "活動最佳解":
             活動模型,
             f"{已選活動.get('freshness', '待核對')} · 參考攻略",
         )
-    st.caption(
-        f"已同步 {len(全部文章)} 篇來源攻略｜其中 {len(活動文章)} 篇活動攻略｜自動套用：{活動模型['name']}"
-        if 文章即時
-        else f"本站已收錄活動資料｜自動套用：{活動模型['name']}；遊戲倒數與任務表優先"
-    )
-    st.link_button("核對活動來源 ↗", 已選活動["link"])
-    st.markdown("### 現在照這個順序做")
-    本期行動 = _activity_status.current_playbook([活動模型]) if 活動模型.get('guide_slug') and 活動階段['state'] in ('active','exchange','upcoming') else None
-    for index, step in enumerate([text for _,text in 本期行動['steps']] if 本期行動 else 活動模型['steps'],1):
-        st.markdown(f"{index}. {step}")
-    if 活動模型["name"] == "時光拼圖":
-        st.button("查時光拼圖完整里程碑與兌換表 →",on_click=_guide_ui.open_guide,args=("time-jigsaw",),width="stretch")
-    elif 活動模型.get('guide_slug'):
-        st.button("查本期完整重點 →",on_click=_guide_ui.open_guide,args=(活動模型['guide_slug'],),width="stretch")
+        st.link_button("核對活動來源 ↗", 已選活動["link"])
 
     with st.expander("展開詳細玩法與判斷依據"):
         st.markdown(f"**核心機制：** {活動模型['mechanic']}")
@@ -899,7 +910,6 @@ elif 頁面 == "活動最佳解":
         if 活動階段['state'] in ('exchange','upcoming'):
             歷史試算已確認 = st.checkbox("我正在核對復刻或做歷史試算，不是依原期排程投入",key=f"historical_event_confirmed_{活動模型['name']}")
 
-    活動欄位範圍 = 已選活動['date']+'|'+已選活動['title']+'|'+活動模型.get('starts_at','undated')
     if not st.toggle("展開寶石成本試算",key=f"event_advanced_{活動欄位範圍}"):
         st.caption("只查玩法不需要填資料。要估補鑽成本時，再展開試算。")
         st.stop()
@@ -923,23 +933,32 @@ elif 頁面 == "活動最佳解":
         消費風格 = st.selectbox("消費風格", ["無課／只用免費資源", "微課／可小補寶石", "課金／只看效率"])
 
     獎勵排序 = rank_rewards(帳號目標, 帳號階段)
-    目標獎勵名稱 = st.selectbox("想追的里程碑獎勵", [item["name"] for item in 獎勵排序])
-    目標獎勵 = next(item for item in 獎勵排序 if item["name"] == 目標獎勵名稱)
+    if not 獎勵節點:
+        目標獎勵名稱 = st.selectbox("想追的里程碑獎勵", [item["name"] for item in 獎勵排序])
+        目標獎勵 = next(item for item in 獎勵排序 if item["name"] == 目標獎勵名稱)
 
     模型目標 = int(活動模型["target"])
     預設目標 = 模型目標 if 0 < 模型目標 <= 10000 else None
     if 模型目標 == 0:
         st.warning("本活動門檻與產量尚未核對。請填遊戲內數字；留白不當作0，也不預填假設產量。")
     st.markdown("### 02 / 免費進度")
-    p1, p2, p3, p4 = st.columns(4)
-    with p1:
-        目前進度 = st.number_input("目前活動進度", min_value=0, value=None, step=1,key=f"event_current_{活動欄位範圍}")
+    if 快查開啟:
+        st.caption(f"沿用上方星數：{目前進度} 星" if 目前進度 is not None else "請先在上方填寫目前星數。")
+        p2,p3,p4 = st.columns(3)
+    else:
+        p1, p2, p3, p4 = st.columns(4)
+        with p1:
+            目前進度 = st.number_input("目前活動進度", min_value=0, value=None, step=1,key=f"event_current_{活動欄位範圍}")
     with p2:
         剩餘天數 = st.number_input("剩餘天數", min_value=0, max_value=30, value=None, step=1,key=f"event_days_{活動欄位範圍}")
     with p3:
         每日免費進度 = st.number_input("每天還可拿的免費進度", min_value=0, value=None, step=1,key=f"event_free_{活動欄位範圍}")
     with p4:
         目標進度 = st.number_input("目標里程碑", min_value=1, value=預設目標, step=1,key=f"event_target_{活動欄位範圍}")
+    if 獎勵節點:
+        名稱 = 獎勵節點.get(目標進度, "未收錄的獎勵")
+        目標獎勵 = next((item for item in 獎勵排序 if item["name"] == 名稱), {"name":名稱})
+        st.caption(f"{目標進度} 星 · {名稱}。擲骰結果有隨機性，估算不保證達標。")
 
     st.markdown("### 03 / 寶石成本")
     c1, c2, c3 = st.columns(3)
@@ -978,11 +997,16 @@ elif 頁面 == "活動最佳解":
         r4.metric("每天至少要拿", f"{判斷['daily_needed']:,}")
         免費達成率 = min(1.0, 判斷["projected_free"] / max(目標進度, 1))
         st.progress(免費達成率, text=f"免費進度可完成目標的 {免費達成率 * 100:.0f}%")
-        st.write(f"預留寶石：**{判斷['reserve']:,}**；扣除預留後可用：**{判斷['spendable']:,}**；獎勵估算補鑽上限：**{判斷['value_cap']:,}**。")
-        st.caption("價值上限是用帳號缺口與長期稀缺度估算的決策門檻，不是官方定價；活動結束時間與實際機率仍以遊戲內公告為準。")
+        if 消費風格=="無課／只用免費資源":
+            st.caption("補鑽欄只列估計成本。這次的寶石支出目標為 0。")
+        elif 判斷["value_cap"]:
+            st.write(f"預留 **{判斷['reserve']:,}** 寶石，扣除預留後可用 **{判斷['spendable']:,}**。估算補鑽上限 **{判斷['value_cap']:,}**。")
+            st.caption("上限按帳號缺口與稀缺度估算。實際機率與期限請對照遊戲公告。")
     elif 已存試算:
         st.caption("活動或輸入已變更，請重新按「計算補鑽成本」。")
 
+    if 獎勵節點:
+        st.stop()
     累計獎勵活動 = 活動模型.get("has_exchange_shop") is False
     st.markdown("### 累計獎勵優先項" if 累計獎勵活動 else "### 兌換優先項")
     st.write(f"**{獎勵排序[0]['name']}**")

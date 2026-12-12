@@ -7,6 +7,20 @@ application is not a Cloudflare Worker.
 
 ## Guide website
 
+- 2026-12-13: Search recognizes upgrade questions, current-event requests, and
+  individual drone/lightning energy readings. A search scenario never writes
+  a profile. Article links jump to matching tables, which stack with field
+  labels on mobile. Recently opened guides are session-only.
+- The comparison route asks only about collections and pets while retaining
+  the global order for known systems. Players can confirm the Umbral Soul
+  target against the game and undo that answer. The page does not access
+  player accounts, infer missing inventory, or measure damage.
+- Event listings, articles, and the calculator share dated playbooks. A
+  connected activity check refreshes the surrounding UI on phase changes.
+  Kite Flyer uses the five sourced milestones for an optional one-input gap
+  check. It makes no fixed dice-to-star conversion. The free-only budget
+  mode never recommends purchasing extra attempts with gems.
+
 - 2026-10-29: Castle Cards is registered with official display dates and the
   earlier third-party play cutoff labelled separately; no icon-only milestone
   is assigned a guessed reward or target. Home/current-event entry selects the

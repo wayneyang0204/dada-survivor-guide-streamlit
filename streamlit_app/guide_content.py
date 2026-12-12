@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from datetime import datetime, timezone
 from direction_content import DIRECTION_GUIDES, DIRECTION_ANSWERS
 from tech_routes import TECH_GUIDE
 from field_content import FIELD_GUIDES, FIELD_ANSWERS
@@ -277,6 +278,10 @@ GUIDES.extend(FIELD_GUIDES)
 QUICK_ANSWERS.update(FIELD_ANSWERS)
 QUICK_ANSWERS.update(DIRECTION_ANSWERS)
 QUICK_ANSWERS["twin-tech-milestones"] = ("雙生雷電1600→1650：差50能量，該檔列技能傷害＋30%。", "先確認雷電態與遊戲效果；不要為補50而拆掉無人機3000的現役門檻。")
+QUICK_ANSWERS.update({
+    "survivor-stars": ("只為五星全體加成的特工，拿到效果就停在五星。", "主位或要覺醒的連攜特工才另算六星材料。"),
+    "collection-hall": ("先把手上的紅收藏放進空槽，再看第二套 8 格、80 傳奇星。", "8 件黃5共 40 星，8 件紅5才有 80 星。開滿格仍要核對星數。"),
+})
 
 # Targeted read-back additions; older article-wide check dates are not relabelled.
 next(g for g in GUIDES if g["slug"] == "collection-hall")["sections"].append({
@@ -303,13 +308,31 @@ def normalize(text: str) -> str:
                      ("維托爾", "維納托"), ("塔洛西婭", "塔洛莎"), ("時間軸魔術方", "時間線魔術方塊"),
                      ("金三星", "黃3"), ("異星神練", "異星神煉")):
         value = value.replace(old, new)
-    value = re.sub(r"([黃紅])\s*([一二三四五])\s*星", lambda m: m[1] + str("一二三四五".index(m[2]) + 1), value)
+    value = re.sub(r"([黃紅])\s*([一二三四五1-5])\s*星", lambda m: m[1] + (m[2] if m[2].isdigit() else str("一二三四五".index(m[2]) + 1)), value)
     value = re.sub(r"\b([rev])\s+([0-8])\b", r"\1\2", value)
     return re.sub(r"\s+", " ", value).strip()
 
 
+def dated_guides(guides: list[dict], now=None) -> list[dict]:
+    """Use the same play and exchange windows in articles, search and calculator."""
+    from activity_status import event_phase
+    from data_engine import EVENT_PLAYBOOKS
+    now = now or datetime.now(timezone.utc)
+    events = {m["guide_slug"]: m for m in EVENT_PLAYBOOKS if m.get("guide_slug")}
+    result = []
+    for guide in guides:
+        model = events.get(guide["slug"])
+        if model or guide.get("starts_at"):
+            phase = event_phase(model or guide, now)
+            guide = dict(guide, phase=phase, status=phase["label"], has_calculator=bool(model))
+        elif guide["slug"] == "major-snow-gift-2026" and now >= datetime.fromisoformat("2026-12-22T00:00:00+08:00"):
+            guide = dict(guide, status="序號已截止", phase=dict(state="ended", label="序號已截止", action="限時序號已過期。"))
+        result.append(guide)
+    return result
+
+
 def all_guides(legacy: list[dict] | None = None) -> list[dict]:
-    result = list(GUIDES)
+    result = dated_guides(GUIDES)
     sources = {url.casefold() for g in result for _, url in g["sources"]}
     mapping = {"收藏系統": "收藏典藏", "裝備養成": "裝備神鑄", "科技配件": "科技配件", "關卡活動": "活動玩法", "載具養成": "載具與模組"}
     for item in legacy or []:
@@ -333,6 +356,26 @@ def all_guides(legacy: list[dict] | None = None) -> list[dict]:
 
 def query_terms(query: str) -> list[str]:
     normalized = normalize(query)[:160]
+    normalized = re.sub(r"^我(?:現在|目前)?是(?=金|維納托|塔洛莎|楊大師)", "", normalized)
+    normalized = re.sub(r"(?:要升到|升到|要到|到)?覺醒\s*([零一二三四五六七八0-8])星?",
+                        lambda m: " r" + (m[1] if m[1].isdigit() else str("零一二三四五六七八".index(m[1]))) + " ", normalized)
+    normalized = re.sub(r"(?:要升到|先升到|升到|要到|到)(?:黃|紅)?幾星", " ", normalized)
+    normalized = re.sub(r"協同作戰(?:要)?帶誰", "協同作戰", normalized)
+    normalized = re.sub(r"(收藏品?和寵物|寵物和收藏品?)哪個(?:優先|先升)", lambda m: m[1].replace("和","還是"), normalized)
+    if re.fullmatch(r"(?:(?:我|角色|特工)(?:現在|之後|接下來)?)?(?:應該|該)?(?:要)?(?:優?先)?升級?(?:什麼|哪個|哪一項)[?嗎]*", normalized):
+        return ["下一步升級"]
+    normalized = re.sub(r"史詩收藏品", "史詩收藏", normalized)
+    normalized = re.sub(r"(史詩收藏|典藏館|自訂收藏館)(?:該|要|應該)?(?:怎麼|如何)?(?:優先|先)?升級", r"\1", normalized)
+    normalized = normalized.replace("自訂收藏館", "自訂典藏館")
+    if "特工" in normalized:
+        normalized = re.sub(r"(?<!\d)(?:一般|普通)?([56])星", lambda m: "五星" if m[1]=="5" else "六星", normalized)
+    normalized = re.sub(r"(所有特工|全部特工)(?:都)?(?:要)?(?:升到)?(?:一般|普通)?(?=[五六]星)", "所有特工 ", normalized)
+    normalized = re.sub(r"([五六]星)(?:嗎)?[?, ]*還是([五六]星)(?:就好)?", r"\1 \2", normalized)
+    normalized = re.sub(r"(?:之後|接下來)(?:的)?下一步|重置換成|[、；]", lambda m: " 重置 " if m[0]=="重置換成" else " ", normalized)
+    if re.fullmatch(r"(?:(?:主位|角色|特工)(?:已經)?升完(?:後|了)?[, ]*)?(?:接著)?(?:該|要)?(?:優?先)?升?(?:收藏品?還是寵物|寵物還是收藏品?)(?:先升|優先|先|比較好)?[?嗎]*", normalized):
+        return ["下一步升級"]
+    if re.fullmatch(r"(?:主位|角色|特工)(?:已經)?升完(?:後|了)?[, ]*(?:接著|該|要|先)?升什麼[?嗎]*", normalized):
+        return ["下一步升級"]
     for sentence, term in (("伊羚", "伊狑"), ("伊狑值得換嗎", "伊狑"),
             ("寵物怎麼升", "寵物"), ("寵物要怎麼升", "寵物"),
             ("協同帶誰", "協同作戰"), ("協同要帶誰", "協同作戰"),
@@ -353,7 +396,28 @@ def query_terms(query: str) -> list[str]:
     return terms
 
 
-def search_guides(guides: list[dict], query: str = "", category: str = "全部") -> list[dict]:
+def asks_for_event(query: str) -> bool:
+    return bool(re.fullmatch(r"(?:請問)?(?:目前|最近|現在|本期|這期|這次|當期|新|最新|今天)?的?活動(?:攻略|怎麼做|怎麼玩|要做什麼|是什麼|怎麼開箱|獎勵)?[?嗎]*", normalize(query).replace(" ", "")))
+
+
+def tech_query(query: str):
+    """A typed energy reading is a scenario only. It never becomes saved inventory."""
+    match = re.fullmatch(r"(雙生)?(雷電|無人機)(?:諧振)?(?:能量)?(?:已經|目前|現在)?([0-9]{1,7})(?:了)?(?:還要升|下一檔|怎麼升|要升到多少)?[嗎?]*",
+                         normalize(query).replace(" ", ""))
+    if not match or int(match[3]) > 1_000_000:
+        return None
+    return match[2], int(match[3]), bool(match[1])
+
+
+def search_guides(guides: list[dict], query: str = "", category: str = "全部", *, now=None) -> list[dict]:
+    if asks_for_event(query):
+        from activity_status import current_playbook
+        from data_engine import EVENT_PLAYBOOKS
+        brief = current_playbook(EVENT_PLAYBOOKS, now)
+        return [g for slug in brief["guides"] for g in guides
+                if g["slug"] == slug and category in ("全部", g["category"])]
+    if tech_query(query):
+        return [g for g in guides if g["slug"]=="twin-tech-milestones" and category in ("全部",g["category"])]
     terms = query_terms(query)
     if normalize(query) and not terms:
         return []
@@ -361,7 +425,7 @@ def search_guides(guides: list[dict], query: str = "", category: str = "全部")
     for guide in guides:
         if category != "全部" and guide["category"] != category:
             continue
-        haystack = normalize(" ".join(str(guide.get(k, "")) for k in ("title", "summary", "keywords", "sections", "faq", "decisions")))
+        haystack = normalize(" ".join(str(guide.get(k, "")) for k in ("title", "summary", "keywords", "sections", "faq", "decisions", "verdict", "takeaways", "game_entry", "stop", "next_after")))
         if all(term in haystack for term in terms):
             result.append(guide)
     if terms:
@@ -410,6 +474,8 @@ def search_collectibles(items: list[dict], query: str) -> list[dict]:
     terms = query_terms(query)
     if not terms:
         return []
+    if len(terms)==1 and terms[0].isdigit():
+        return [item for item in items if str(item['id']) == terms[0]]
     return [item for item in items if all(term in normalize(f"{item['name']} {item['id']} {item['quality']}收藏 第{item['edition']}期") for term in terms)]
 
 

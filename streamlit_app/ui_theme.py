@@ -683,7 +683,37 @@ _EASY_FLOW = """
 .st-key-priority_intake button {min-height:44px;}
 .st-key-priority_intake [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:.5rem!important;}
 .st-key-priority_intake [data-testid="stColumn"] {min-width:0!important;}
+.event-strip,.resume-line {padding:.85rem 1rem;background:#f2f7ee;border-radius:16px;color:#284d3f;}
+.event-strip>div,.resume-line {display:flex;align-items:baseline;justify-content:space-between;gap:.25rem .6rem;flex-wrap:wrap;}
+.event-strip span,.resume-line span {font-size:.875rem;color:#405f51;font-variant-numeric:tabular-nums;}
+.event-strip p {font-size:.9375rem!important;line-height:1.6!important;margin:.25rem 0 0!important;}
+.resume-line {background:#fff3db;color:#633d21;justify-content:flex-start;}
+.event-strip {margin:.35rem 0 .6rem;}
+.st-key-compare_strip {border:1px solid #d3e2cf;border-radius:16px;padding:.85rem 1rem;background:#f8fcf6;}
+.compare-row {display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:.5rem;border-top:1px solid #d7e3d3;padding:.55rem 0;}
+.compare-row b {font-variant-numeric:tabular-nums;color:#376044;}
+.compare-row small {font-size:.875rem;color:#475e4d;}
+.search-jump {display:flex;flex-wrap:wrap;gap:.45rem;margin:.45rem 0;}
+.search-jump a {padding:.55rem .85rem;background:#edf6ef;border-radius:12px;color:#245840!important;font-weight:650;text-decoration:underline;}
+.st-key-short_scene .flight-panorama,.st-key-short_scene .flight-scene-heading {display:none;}
+.st-key-guide_search_panel .st-key-home_actions [data-testid="stHorizontalBlock"] {flex-direction:row!important;flex-wrap:nowrap!important;}
+.st-key-guide_search_panel .st-key-home_actions [data-testid="stHorizontalBlock"]>[data-testid="stColumn"] {width:0!important;flex:1 1 0!important;}
+.st-key-onboarding [data-testid="stFormSubmitButton"] {width:100%;}
 @media(max-width:760px) {
+ .st-key-main_nav label[data-testid="stRadioOption"] {align-items:center!important;text-align:center;}
+ .st-key-main_nav label[data-testid="stRadioOption"] p {text-align:center;white-space:normal!important;line-height:1.3!important;}
+ .masthead .brand-subtitle {display:none;}
+ .masthead .brand-mark {width:40px;height:40px;}
+ .masthead .brand-mark svg {width:38px;height:38px;}
+ .st-key-short_scene .flight-caption {margin-top:0;}
+ .event-strip {padding:.65rem .8rem;}
+ .event-strip p {font-size:.875rem!important;}
+ .reading-rows table,.reading-rows tbody,.reading-rows tr {display:block;width:100%;}
+ .reading-rows thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ .reading-rows .guide-table tbody tr td {display:grid;grid-template-columns:minmax(4.8rem,30%) 1fr;gap:.6rem;padding:.45rem .8rem;border:0;line-height:1.6;}
+ .reading-rows td::before {content:attr(data-field);color:var(--muted);font-weight:650;}
+ .reading-rows tr td:first-child {background:#fff3df;color:#614021;font-weight:750;}
+ .reading-rows tr td:last-child {margin-bottom:.45rem;}
  .masthead {padding-bottom:.5rem;}.brand-subtitle {font-size:.875rem;}
  .st-key-main_nav {margin-bottom:.55rem;padding:.25rem;}
  .st-key-main_nav [role="radiogroup"] {grid-template-columns:repeat(5,minmax(0,1fr));gap:.1rem;}

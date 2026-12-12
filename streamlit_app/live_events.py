@@ -83,9 +83,20 @@ def unlisted_cards(result, models, now=None):
 
 @st.fragment(run_every='15m')
 def render_updates():
+    from activity_status import event_phase
     from data_engine import EVENT_PLAYBOOKS
     from zoneinfo import ZoneInfo
     result=latest_cards()
+    unlisted=unlisted_cards(result, EVENT_PLAYBOOKS)
+    # A timed fragment normally only redraws the source list. Rebuild the
+    # surrounding guide or spending controls if the available period changed.
+    signature=(tuple((m['guide_slug'],event_phase(m)['state']) for m in EVENT_PLAYBOOKS if m.get('guide_slug')),
+               tuple(sorted(card['id'] for card in unlisted)))
+    previous=st.session_state.get('event_window_signature')
+    st.session_state['event_window_signature']=signature
+    if previous is not None and previous!=signature:
+        st.session_state.pop('show_registered_events',None)
+        st.rerun()
     stamp=datetime.fromisoformat(result['checked']).astimezone(ZoneInfo('Asia/Taipei')).strftime('%m/%d %H:%M')
     with st.expander('官方活動查核 · '+stamp):
         st.caption('開啟此頁時查核，連線期間每15分鐘重查。官方活動卡的展示期限不當作遊戲遊玩或兌換截止。')
@@ -96,6 +107,6 @@ def render_updates():
         else:
             for card in result['cards']:
                 st.link_button(card['title'], card['url'])
-    for card in unlisted_cards(result,EVENT_PLAYBOOKS):
+    for card in unlisted:
         st.info('官方已出現新活動：'+card['title']+'。完整攻略數值尚未收錄，請先核對官方卡與遊戲畫面。')
         st.link_button('查看新活動官方卡 ↗',card['url'])

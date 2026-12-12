@@ -172,8 +172,11 @@ EVENT_PLAYBOOKS = [
         "has_exchange_shop": False,
         "target": 220,
         "unit": "累計星星",
+        # Same sourced milestones as the article. Dice have no fixed star yield.
+        "milestones": ((120, "8 把 S 級軍備鑰匙"), (150, "10 片傳奇載具碎片自選"),
+                       (180, "S 級優秀軍備自選"), (220, "神器核心自選箱"), (520, "神煉核心")),
         "mechanic": "官方公告確認登入或完成任務可領骰子，擲骰走格收集星星。每日五人排行結算後重新分組。",
-        "verdict": "開放後先使用免費骰子，再按實際星數與現役缺口評估150星載具碎片、220星神器核心自選或520星神煉核心。",
+        "verdict": "先用免費骰。缺載具碎片看150星，缺神器核心看220星。520星為神煉核心，先核對剩餘骰子。",
         "period": "日本官方公告換算臺灣時間12月10日00:00至12月14日23:59。蘋果商店活動卡展示至12月16日00:00。",
         "free_hint": "5.4.1本期第三方表列非開箱126顆、初始2顆，開滿600箱另有194顆骰子。星數取決於走格結果。",
         "highlights": [
@@ -778,6 +781,12 @@ def assess_event_plan(
         verdict = "值得追，但不用花寶石"
         tone = "success"
         reason = "依剩餘免費進度可自然達標；每天做完免費任務即可。"
+    elif spending_style == "無課／只用免費資源" and gem_need > 0:
+        verdict, tone = "只拿免費進度，不補鑽", "info"
+        reason = f"預估仍差 {gap:,} 進度。你選擇只用免費資源，先領已達標的獎勵。"
+    elif value_cap <= 0:
+        verdict, tone = "只列成本，先不補鑽", "warning"
+        reason = "此門檻沒有可對應的獎勵估值。先核對實際獎勵與剩餘免費進度。"
     elif gem_need <= spendable and gem_need <= value_cap:
         verdict = "值得補到目標後停手"
         tone = "success"
