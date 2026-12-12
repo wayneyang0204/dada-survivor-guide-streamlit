@@ -645,6 +645,27 @@ _PRO_GUIDE = """
 
 from quick_ui import QUICK_STYLE
 _EASY_FLOW = """
+.st-key-site_header [data-testid="stHorizontalBlock"], .st-key-guide_dialog [data-testid="stHorizontalBlock"] {flex-wrap:nowrap!important;gap:.5rem!important;}
+.st-key-site_header [data-testid="stColumn"], .st-key-guide_dialog [data-testid="stColumn"] {min-width:0!important;}
+.st-key-site_header [data-testid="stColumn"]:last-child, .st-key-guide_dialog [data-testid="stColumn"]:has(.st-key-clear_chat) {flex:0 0 106px!important;}
+.st-key-site_header .masthead {padding:0;}
+.st-key-ask_guide button {background:#fff0db!important;border:1px solid #daaa7b!important;border-radius:16px!important;}
+.st-key-ask_guide button p {color:#703818!important;font-weight:750!important;}
+.st-key-guide_dialog {padding:1rem;border:1px solid #e3d8c5;border-radius:20px;background:var(--paper);margin-bottom:1rem;}
+.st-key-guide_dialog [data-testid="stVerticalBlock"] {gap:.55rem;}
+.st-key-guide_dialog button {min-height:44px!important;}
+.st-key-guide_dialog textarea {font-size:1rem!important;}
+.guide-dialog {display:grid;gap:.55rem;line-height:1.65;color:#332b26;overflow-wrap:anywhere;white-space:pre-line;}
+.player-question,.guide-reply {padding:.6rem .95rem;max-width:95%;}
+.player-question {justify-self:end;background:#ffebd7;border-radius:18px 18px 4px 18px;}
+.guide-reply {justify-self:start;background:#eff7f2;border-radius:18px 18px 18px 4px;}
+.guide-reply small {display:block;font-size:.875rem;font-weight:650;color:#346657;margin-bottom:.3rem;}
+@media(max-width:640px){
+ .st-key-guide_dialog {padding:.7rem;}
+ .st-key-guide_dialog button p {font-size:.9rem!important;}
+ .st-key-guide_dialog [data-testid="stColumn"] {flex:1 1 0!important;}
+ .st-key-site_header [data-testid="stColumn"]:first-child {flex:1 1 0!important;}
+}
 /* Task entry precedes the reference shelves. Keep the bird, free the first screen. */
 .st-key-guide_search_panel {padding:1rem 1.2rem;}
 .flight-scene-heading {padding:0 .1rem .4rem;}

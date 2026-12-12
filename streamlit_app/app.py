@@ -56,6 +56,8 @@ _guide_ui = importlib.reload(_guide_ui)
 # the helper explicitly prevents a stale module cache from hiding newly deployed
 # functions during that short deployment window.
 _data_engine = importlib.reload(_data_engine)
+import guide_chat as _guide_chat
+_guide_chat = importlib.reload(_guide_chat)
 assess_event_plan = _data_engine.assess_event_plan
 diagnose_account = _data_engine.diagnose_account
 fetch_source_posts = _data_engine.fetch_source_posts
@@ -729,7 +731,11 @@ if pending := st.session_state.pop("pending_navigation", None):
 if st.session_state.get("資料分類") == "終局配裝":
     st.session_state["資料分類"] = "配裝參考"
 
-st.markdown(
+with st.container(key="site_header"):
+    brand, ask = st.columns([5, 1], gap="small", vertical_alignment="center")
+    ask.button("收起對話" if st.session_state.get("guide_chat_open") else "問攻略",
+               key="ask_guide", width="stretch", on_click=_guide_chat.toggle)
+brand.markdown(
     f"""
     <div class="masthead">
       <div class="masthead-brand">
@@ -750,10 +756,13 @@ with st.container(key="main_nav"):
         label_visibility="collapsed",
         key="主導覽",
         format_func=lambda value: {"下一步": "升級路線", "我的帳號": "我的配置", "活動": "活動試算", "資料庫": "攻略索引"}.get(value, value),
-        on_change=_guide_ui.clear_article,
+        on_change=_guide_chat.change_page,
     )
 
 _ui_interactions.render_motion()
+
+if st.session_state.get("guide_chat_open"):
+    _guide_chat.render()
 
 if 主頁面 == "活動":
     頁面 = "活動最佳解"

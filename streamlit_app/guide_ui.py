@@ -76,6 +76,8 @@ def return_to_guides(category: str) -> None:
         open_index(category)
         return
     clear_article()
+    if origin.get("chat"):
+        st.session_state["guide_chat_open"] = True
     page = origin["page"] if origin["page"] in ("攻略首頁", "資料庫", "下一步", "我的帳號", "活動") else "資料庫"
     if page not in ("攻略首頁", "資料庫"):
         if page=="活動":
@@ -587,7 +589,7 @@ def render_article(slug: str, legacy: list[dict]) -> None:
         origin = st.session_state.get("article_origin", {})
         route_back = {"下一步":"← 升級路線", "我的帳號":"← 我的配置", "活動":"← 活動步驟"}.get(origin.get("page"))
         back_label = route_back or ("← 搜尋結果" if origin.get("query") else "← 攻略首頁" if origin.get("page") == "攻略首頁" else "← 攻略索引")
-        back.button(back_label, on_click=return_to_guides, args=(guide["category"],))
+        back.button("← 回到對話" if origin.get("chat") else back_label, on_click=return_to_guides, args=(guide["category"],))
         with link:
             with st.popover("文章連結", width="stretch"):
                 st.caption("可收藏或複製此連結；連結不含個人帳號資料。")
