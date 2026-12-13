@@ -88,28 +88,35 @@ def test_version_541_keeps_prior_release_notes_and_feature_status():
     rendered = str(guide)
     for term in ('356～360', '毀滅戰甲', '異寵化形', '冰霜戰靴', '區域行動', '月礦遠征'):
         assert term in rendered
-    assert '安卓與臺灣蘋果商店皆已上架5.4.1' in rendered
-    assert '沿用5.4.0' in rendered
+    assert '5.4.1當時沿用5.4.0' in rendered
     assert '即將上線' in rendered and '即將開啟' in rendered
-    assert any('play.google.com/store/apps/details' in url for _, url in guide['sources'])
+    assert any('apps.apple.com/tw/app/survivor-io/id1528941310' in url for _, url in guide['sources'])
     assert all(term in guide['caution'] for term in ('精確效果', '解鎖條件', '材料消耗'))
     schedule_rows = next(section['rows'] for section in guide['sections'] if section['title'] == '日本官方十二月行事曆')
     schedule = {feature: status for feature, status, _ in schedule_rows}
     assert schedule['異寵化形與時裝秀'] == '12月4日'
     assert schedule['冰霜戰靴異星神煉、風箏幸運棋'] == '12月10日'
     assert schedule['戰令換季及調整獎勵'] == '12月17日'
-    assert schedule['載具極限強化、通用單元模組與冬日海域活動（名稱暫譯）'] == '12月28日'
+    assert schedule['聖誕幸運加倍'] == '12月22日'
+    assert schedule['載具極限提升、載具通用零件模組與凜冬海域狂歡'] == '12月28日'
     assert any(url == 'https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg' for _, url in guide['sources'])
 
 
 def test_version_550_keeps_device_rollout_and_feature_activation_separate():
     guide = content.get_guide('version-5-5-0', content.GUIDES)
     platforms, features, _ = guide['sections']
-    assert all('5.4.1' in row[2] for row in platforms['rows'])
+    assert {platform: version for platform, version, _ in platforms['rows']} == {
+        '安卓': '5.5.0',
+        '蘋果': '5.5.0',
+    }
+    assert any('play.google.com/store/apps/details' in url for _, url in guide['sources'])
+    assert any('apps.apple.com/tw/app/survivor-io/id1528941310' in url for _, url in guide['sources'])
     feature_status = {name: status for name, status, _ in features['rows']}
     assert feature_status['主線361～365章與對應挑戰'] == '列入5.5.0內容'
-    assert '名單待公布' in feature_status['逃離行動特工輪替']
-    assert '12月28日' in feature_status['載具極限強化與通用模組（暫譯）']
+    assert '開放待確認' in feature_status['自定典藏館新套裝']
+    assert '名單待公布' in feature_status['逃離行動特工輪換']
+    assert '12月28日' in feature_status['載具極限提升與載具通用零件模組']
+    assert '12月22日、12月28日' in feature_status['聖誕幸運加倍、凜冬海域狂歡']
 
 
 def test_frozen_realm_keeps_display_window_and_play_deadline_separate():
