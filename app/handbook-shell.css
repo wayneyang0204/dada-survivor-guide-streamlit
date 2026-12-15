@@ -1,0 +1,35 @@
+.handbook-shell, .handbook-loading {
+  color-scheme: light;
+  color: #244639;
+  background: #f8f8f3;
+  height: 100vh;
+  height: 100dvh;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+.handbook-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.handbook-shell iframe { display: block; width: 100%; height: 100%; border: 0; }
+.handbook-shell nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  border-top: 1px solid #dce3d9;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.handbook-shell a, .handbook-loading a {
+  padding: .6rem .25rem;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.handbook-loading {
+  display: grid;
+  place-content: center;
+  padding: 1.25rem;
+  gap: .75rem;
+  text-align: center;
+}
+.handbook-loading strong { font-size: 1.75rem; }

@@ -50,6 +50,7 @@ export default defineConfig(async () => {
       dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
+      include: ['use-sync-external-store/shim', 'use-sync-external-store/shim/with-selector'],
       exclude: ['@base-ui/react', '@base-ui/utils', 'lucide-react'],
     },
     server: isCodexSeatbeltSandbox

@@ -56,6 +56,8 @@ export default function GuideApp() {
   const [checkedTasks, setCheckedTasks] = useState<string[]>([]);
 
   useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
     try {
       setFavorites(JSON.parse(localStorage.getItem('dada-favorites') ?? '[]'));
       setCheckedTasks(JSON.parse(localStorage.getItem('dada-starter-tasks') ?? '[]'));
@@ -118,13 +120,13 @@ export default function GuideApp() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8">
           <a
             className="flex items-center gap-2.5"
-            href="#top"
+            href="/"
             aria-label="噠噠特攻攻略站首頁"
           >
             <span className="grid size-9 place-items-center rounded-xl bg-primary text-lg font-black text-primary-foreground shadow-[0_0_30px_var(--primary-glow)]">
               噠
             </span>
-            <span className="text-base font-black tracking-tight">噠噠攻略站</span>
+            <span className="text-base font-black tracking-tight">回攻略首頁</span>
           </a>
           <nav
             className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground md:flex"

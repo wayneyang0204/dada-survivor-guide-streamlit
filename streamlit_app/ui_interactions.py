@@ -32,7 +32,7 @@ def flight_scene_markup(topic: str, count: int) -> str:
     count = count if type(count) is int and count >= 0 else 0
     heading = "全部攻略" if selected == "全部" else selected
     return f'''<section class="flight-scene" data-flight-topic="{slug}" data-flight-view="home" data-ui-region="home-search" data-ui-motion="true">
-        <div class="flight-scene-heading"><h1 class="guide-hero-title">噠噠特攻攻略</h1><p class="scene-deck">Survivor.io 攻略圖書館</p></div>
+        <div class="flight-scene-heading"><h1 class="guide-hero-title">噠噠特攻攻略</h1><p class="scene-deck">{count} 篇詳解<span>　·　配裝、養成與活動試算</span></p></div>
         <div class="flight-panorama" aria-hidden="true">
             <span class="scene-sun"></span><span class="scene-cloud cloud-a"></span><span class="scene-cloud cloud-b"></span><span class="scene-cloud cloud-c"></span>
             <span class="scene-wind wind-a"></span><span class="scene-wind wind-b"></span>

@@ -744,9 +744,9 @@ brand.markdown(
     <div class="masthead">
       <div class="masthead-brand">
         <span class="brand-mark" aria-hidden="true">{_ui_interactions.kite_markup("brand")}</span>
-        <div><span class="brand-title">噠噠攻略站</span><span class="brand-subtitle">Survivor.io 攻略與養成指南</span></div>
+        <div><span class="brand-title">噠噠攻略站</span></div>
       </div>
-      <div class="masthead-edition"><span class="edition-label">非官方攻略</span><span>資料日期見各篇文章</span></div>
+      <div class="masthead-edition">版本 {官方版本資訊['版本']}　·　{官方版本資訊['查核']} 更新</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -774,8 +774,12 @@ elif 主頁面 == "資料庫":
     if st.session_state.get("article_slug"):
         頁面 = "閱讀攻略"
     else:
-        _decision_ui.page_heading("攻略索引", "本站詳解、收藏圖鑑與外部來源。")
+        _decision_ui.page_heading("攻略索引", "")
         頁面 = st.selectbox("要查什麼", ["本站攻略", "完整攻略庫", "收藏圖鑑", "最新文章", "配裝參考"], key="資料分類")
+        with st.container(key="index_shortcuts"):
+            left, right = st.columns(2, gap="small")
+            left.button("收藏品圖鑑", key="index_catalog", on_click=_guide_ui.open_collectible_catalog, width="stretch")
+            right.link_button("角色圖鑑與舊版收藏", "https://dada-survivor-guide.wayne111wrtfc.chatgpt.site/?classic=1#characters", width="stretch")
     if 頁面 == "配裝參考":
         頁面 = "終局配裝"
 else:

@@ -320,9 +320,15 @@ def home_brief() -> None:
         st.caption("本期活動待核對，先保留鑰匙與寶石。")
         return
     model = next(m for m in EVENT_PLAYBOOKS if m.get("guide_slug")==event["guides"][0])
-    text = model["verdict"] if event["state"]=="active" else event["action"]
+    if event["state"] == "active":
+        text = model["verdict"]
+    elif event["state"] == "exchange":
+        text = "遊玩已結束，請在商店倒數內兌換剩餘道具。"
+    else:
+        text = "先保留鑰匙和寶石，開放後再核對任務與獎勵。"
     when = {"active":"遊玩至 "+event["ends"], "exchange":"兌換至 "+event["exchange_ends"], "upcoming":"預計 "+event["starts"]+" 開始"}[event["state"]]
-    st.markdown(f'<aside class="event-strip"><div><strong>{html.escape(model["name"])}</strong><span>{html.escape(when)}（台灣）</span></div><p>{html.escape(text)}</p></aside>', unsafe_allow_html=True)
+    st.markdown(f'<aside class="event-strip"><div><strong>{html.escape(model["name"])}</strong><span>{html.escape(when)}（臺灣）</span></div><p>{html.escape(text)}</p></aside>', unsafe_allow_html=True)
+    st.button("查看活動攻略", key="event_article", on_click=open_guide, args=(model["guide_slug"],), type="tertiary")
 
 
 def render_home(legacy: list[dict]) -> None:
@@ -336,14 +342,8 @@ def render_home(legacy: list[dict]) -> None:
         searching = bool(st.session_state.get('home_guide_search', '').strip())
         with st.container(key="short_scene" if searching or selected!="全部" else "full_scene"):
             st.markdown(flight_scene_markup(selected, detailed_count), unsafe_allow_html=True)
-        if selected == '全部' and not searching:
-            with st.container(key='home_actions'):
-                home_brief()
-                st.button('看我的下一步 →', key='start_upgrade', on_click=open_tool, width='stretch', type='primary')
-                left, right = st.columns(2, gap='small')
-                left.button('自選箱怎麼選 →', key='start_box', on_click=open_guide, args=('red-choice-box',), width='stretch')
-                right.button('本期活動 →', key='start_event', on_click=open_tool, kwargs={'activity':True}, width='stretch')
-        query = st.text_input("搜尋攻略", placeholder="輸入問題、物品名稱或收藏編號", max_chars=160, key="home_guide_search")
+        query = st.text_input("搜尋攻略", placeholder="搜尋攻略、角色或收藏品編號", max_chars=160,
+                              key="home_guide_search", icon=":material/search:", label_visibility="collapsed")
         with st.container(key="flight_topics"):
             category = st.radio("攻略分類", ("全部", *content.CATEGORIES), horizontal=True,
                                 format_func=lambda value: TOPIC_LABELS[value], key="home_topic", width="stretch")
@@ -352,6 +352,23 @@ def render_home(legacy: list[dict]) -> None:
             render_results(guides, query, category, "home_search")
         return
     if category == "全部":
+        with st.container(key="home_actions"):
+            upgrade, box, activity = st.columns(3, gap="small")
+            upgrade.button("看我的下一步 →", key="start_upgrade", on_click=open_tool, width="stretch", type="primary")
+            box.button("自選箱怎麼選 →", key="start_box", on_click=open_guide, args=("red-choice-box",), width="stretch")
+            activity.button("本期活動 →", key="start_event", on_click=open_tool, kwargs={"activity": True}, width="stretch")
+        with st.container(key="event_highlight"):
+            home_brief()
+        with st.container(key="fast_read"):
+            st.markdown('<div class="guide-results-head"><h2>常用攻略</h2></div>', unsafe_allow_html=True)
+            routes = (("tech", "雙生配件諧振", "twin-tech-milestones"),
+                      ("collection", "典藏館開槽與升星", "collection-hall"),
+                      ("gear", "神鑄材料查表", "ss-material-recipes"),
+                      ("pet", "收藏與寵物先升誰", "upgrade-roadmap"))
+            for offset in (0, 2):
+                for col, (icon, title, slug) in zip(st.columns(2, gap="small"), routes[offset:offset+2]):
+                    with col, st.container(key="shortcut_" + icon):
+                        st.button(title, key="read_" + slug, on_click=open_guide, args=(slug,), width="stretch")
         from live_events import render_updates
         render_updates()
         recent = [content.get_guide(slug, guides) for slug in st.session_state.get("recent_guides", [])]

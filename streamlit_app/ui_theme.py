@@ -1,6 +1,9 @@
 """One shared, light-theme visual system for the player handbook."""
 
 from urllib.parse import quote
+from base64 import b64encode
+from pathlib import Path
+from functools import lru_cache
 
 from ui_art import guide_icon
 from motion_theme import MOTION_STYLE
@@ -749,4 +752,16 @@ _EASY_FLOW = """
  .priority-main {padding:.9rem;}
 }
 """
-STYLE = STYLE.replace("</style>", _FIELD_GUIDE + _NAV_ART + _MOTION_GUIDE + _SOFT_UI + _ROADMAP + _PRO_GUIDE + MOTION_STYLE + QUICK_STYLE + _EASY_FLOW + "\n</style>")
+@lru_cache(maxsize=1)
+def handbook_style():
+    folder = Path(__file__).parent
+    css = (folder / "handbook.css").read_text(encoding="utf-8")
+    landscape = b64encode((folder / "assets" / "lookout.webp").read_bytes()).decode("ascii")
+    css = css.replace("lookout.webp", "data:image/webp;base64," + landscape)
+    for key, icon in (("upgrade", "upgrade"), ("box", "collection"), ("event", "event"),
+                      ("tech", "tech"), ("collection", "collection"), ("gear", "gear"), ("pet", "pet")):
+        css = css.replace(f"icon-{key}.svg", "data:image/svg+xml," + quote(guide_icon(icon)))
+    return css
+
+
+STYLE = STYLE.replace("</style>", _FIELD_GUIDE + _NAV_ART + _MOTION_GUIDE + _SOFT_UI + _ROADMAP + _PRO_GUIDE + MOTION_STYLE + QUICK_STYLE + _EASY_FLOW + handbook_style() + "\n</style>")
