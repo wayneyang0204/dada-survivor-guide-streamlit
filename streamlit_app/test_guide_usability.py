@@ -32,7 +32,10 @@ def test_question_ranking(query, expected):
 @pytest.mark.parametrize("time,slug,state", [
     ("2026-12-09T16:00:00+08:00","fashion-show-preview","exchange"),
     ("2026-12-10T00:00:00+08:00","kite-flyer-board-2026","active"),
-    ("2026-12-15T00:00:00+08:00","event-budget",None),
+    ("2026-12-15T00:00:00+08:00","button-party-2026","upcoming"),
+    ("2026-12-16T00:00:00+08:00","button-party-2026","active"),
+    ("2026-12-21T00:00:00+08:00","button-party-2026","exchange"),
+    ("2026-12-22T00:00:00+08:00","event-budget",None),
 ])
 def test_current_lookup_uses_activity_clock(time,slug,state):
     now = datetime.fromisoformat(time)
