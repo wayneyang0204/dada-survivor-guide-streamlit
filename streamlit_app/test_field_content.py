@@ -9,6 +9,14 @@ from test_decision_ui import APP, by_label
 from streamlit.testing.v1 import AppTest
 
 
+def test_season_53_first_zone_separates_reward_from_projection():
+    guide = content.get_guide("regional-action", content.GUIDES)
+    assert guide["checked"] >= "2026-12-20"
+    assert any(s["url"].endswith("zone-operation-reward-upgrade-matrix-energy-guide/") for s in guide["source_details"])
+    assert any("矩陣能量3顆" in row[1] for section in guide["sections"] for row in section.get("rows", []))
+    assert any("四區都給3顆" in answer and "12顆" in answer for _, answer in guide["faq"])
+
+
 def test_expanded_catalog_has_real_articles_in_every_system():
     counts = Counter(g['category'] for g in content.GUIDES)
     assert len(FIELD_GUIDES) >= 18

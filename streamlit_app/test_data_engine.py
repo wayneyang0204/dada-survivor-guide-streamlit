@@ -270,6 +270,9 @@ def test_optimizer_changes_to_new_zone_route_for_zone_goal() -> None:
     assert "局內" in result["best"]["summary"] or "區域" in result["best"]["name"]
     assert "局外面板" in result["mode_protocol"]["title"]
     assert "污染必須為 0" in result["mode_protocol"]["finish"]
+    assert "黑洞領主" in result["mode_protocol"]["opening"]
+    assert "量子球" in result["mode_protocol"]["mid"]
+    assert "3顆矩陣能量" in result["mode_protocol"]["finish"]
 
 
 def test_optimizer_protects_low_resource_account_with_reserve_route() -> None:

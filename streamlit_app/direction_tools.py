@@ -42,7 +42,7 @@ def related_guide(step: dict) -> str:
     if step.get("id") == "pet_umbral":
         return "umbral-soul"
     if step.get("id") == "zone":
-        return "upgrade-roadmap"
+        return "regional-action"
     return {"收藏之心": "collection-hall", "高級收藏之心": "collection-hall",
             "傳奇收藏自選": "red-choice-box", "覺醒核心": "survivor-awakening",
             "神器核心": "gear-forging", "科技配件": "twin-drone",
@@ -117,9 +117,9 @@ def operating_steps(step: dict) -> dict:
                  "完整配方齊才合成，使用無人機態並在局內進化對應技能；回本站記錄雙生已完成。"]
     elif sid == "zone":
         entry = "目前區域行動的局內路線／技能選擇"
-        steps = ["先讀本期規則，確認哪些局外養成會帶入，不先套用末世材料順位。",
-                 "記錄失敗原因：生存不足、首領傷害不足或技能未成形；下一次只改一項。",
-                 "先取得本局可用Buff與技能，再試首領；這條路線不推薦花覺醒核心。"]
+        steps = ["別說筆記5.5.1第53季區域一實測，首領入口已開就先挑戰黑洞領主。",
+                 "打不過再補重返地球和迷陣突圍。科萌遇險開盾，首領戰可試量子球與殲滅光線。",
+                 "核對3顆矩陣能量和未打小關的獎勵。其他區請另查預覽，這條路線不推薦花覺醒核心。"]
     elif sid == "survival_check":
         entry = "目前卡住的同一關卡 → 戰鬥過程與結算"
         steps = ["保持同一關卡與現役配置，記錄死亡時間、死因及主力技能何時成形；不要同時改多個系統。",

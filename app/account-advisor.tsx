@@ -344,7 +344,7 @@ export default function AccountAdvisor() {
       },
       zone: {
         label: '區域行動',
-        instruction: '新版不帶入局外裝備；先手操小關拿 Buff。舊章節或詞條關才切亡者風衣或永虛戰甲。',
+        instruction: '第 53 季區域一不帶入局外裝備。依別說筆記 5.5.1 實測，先試黑洞領主，卡關再補重返地球和迷陣突圍。',
       },
     }[playMode];
 

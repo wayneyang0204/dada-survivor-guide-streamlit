@@ -46,7 +46,7 @@ const categoryStyles: Record<GuideCategory, string> = {
 const buildUseWhen = [
   '你要打短場頭目／公會遠征，重點是最短時間爆發',
   '你要打長場頭目，能讓混沌之力與共鳴疊滿',
-  '你要穩過區域行動或 346–350 章，不想因詞條翻車',
+  '你要挑戰第 53 季區域一的黑洞領主，先拿矩陣能量',
 ];
 
 export default function GuideApp() {

@@ -362,10 +362,10 @@ def recommend(raw: dict, resource: str = "自動排序") -> dict:
     steps: list[Step] = []
     missing = []
     if p["mode"] == "新版區域行動":
-        return {"primary": asdict(Step("zone", "玩法", "先調整局內路線與技能", "先取得局內 Buff，再挑戰區域首領",
-                "這個模式需先確認局外養成是否帶入，不能直接拿首領養成順位套用。", "記錄一次失敗原因後，只改一項再試。",
-                "https://notalknote.xyz/dadasurvivor-regional-action-update-guide/", status="先做玩法調整",
-                cost="不消耗核心")), "alternatives": [], "missing": [], "complete": []}
+        return {"primary": asdict(Step("zone", "玩法", "先試區域首領，卡關再補強化", "第53季區域一先試黑洞領主",
+                "別說筆記5.5.1實測，區域一首領有3顆矩陣能量，先領取再計算戰令商店差額。", "核對未打小關的獎勵，領完就停。",
+                "https://notalknote.xyz/survivor-io-zone-operation-reward-upgrade-matrix-energy-guide/", status="先做玩法調整",
+                caution="限第53季區域一，後續區域另看遊戲內預覽。", cost="不消耗核心")), "alternatives": [], "missing": [], "complete": []}
 
     if any(p[k] is None for k in ("slots", "red_owned", "red_placed")):
         missing.append("典藏館：已開格數、持有與已擺入的紅收藏數")
