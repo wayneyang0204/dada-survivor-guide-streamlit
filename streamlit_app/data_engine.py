@@ -162,6 +162,35 @@ def load_collectible_catalog() -> list[dict[str, Any]]:
 
 EVENT_PLAYBOOKS = [
     {
+        "name": "聖誕幸運加倍",
+        "keywords": ("聖誕幸運加倍", "聖誕好禮，幸運加倍", "聖誕好禮", "星星樹"),
+        "guide_slug": "christmas-lucky-2026",
+        "official_event_id": "6848920481",
+        "starts_at": "2026-12-22T00:00:00+08:00",
+        "ends_at": "2026-12-27T00:00:00+08:00",
+        "exchange_ends_at": "2026-12-28T00:00:00+08:00",
+        "schedule_source": "official-social",
+        "exchange_schedule_source": "official-derived",
+        "target": 0,
+        "unit": "累計消耗手套",
+        "mechanic": "任務給手套。開一輪後，至少5個同圖案上下左右相連即可消除，取得星星樹。普通模式每輪重置倍率。",
+        "verdict": "先用免費手套。開局3顆星有8抽，每多1顆加2抽。用滿200隻後另付15隻可直開10抽。",
+        "period": "臺灣時間12月22日00:00至26日23:59遊玩，27日只兌換。以遊戲內倒數為準。",
+        "free_hint": "任務總量待核對。手套消耗量、背包餘額、星星樹存量分開記。",
+        "highlights": [
+            ("開局星數", "只算開局，後續掉落與免費抽獎出現的星不加次數。"),
+            ("累計用滿200隻手套", "解鎖另付15隻直開10抽的選項，先看剩餘手套。"),
+            ("星星樹", "可換矩陣能量、異寵化形碎片自選包及冬季節慶套裝。"),
+        ],
+        "steps": [
+            "先領任務手套，按累計用量查看下一檔獎勵。",
+            "開局3顆星給8抽，4顆給10抽。直開另花15隻手套，先核對餘額。",
+            "先扣除區域行動已領的矩陣能量，再依現役異寵碎片缺口比較兌換。",
+        ],
+        "avoid": "先核對兌換價和免費進度。別為了開啟直抽功能而補鑽，星星樹產量無法固定換算。",
+        "tags": ["5.5.1官方公告", "星星樹", "手套"],
+    },
+    {
         "name": "多彩紐扣派對",
         "keywords": ("多彩紐扣派對", "紐扣派對", "鈕扣派對", "針線盒", "購物紙袋"),
         "guide_slug": "button-party-2026",
@@ -746,6 +775,15 @@ REWARD_CATALOG = [
     {"name": "一般材料／金幣", "base_score": 25, "gem_value": 500, "goals": ("通用",)},
     {"name": "頭像框／外觀", "base_score": 8, "gem_value": 0, "goals": ("收藏外觀",)},
 ]
+
+
+def christmas_draws(opening_stars: int | None, spent: int | None, remaining: int | None) -> dict[str, int | None]:
+    """自然觸發與另付手套直開分開計算。"""
+    return {
+        "draws": None if opening_stars is None else (0 if opening_stars < 3 else 8 + 2 * (opening_stars - 3)),
+        "unlock_gap": None if spent is None else max(0, 200 - spent),
+        "direct_gap": None if remaining is None else max(0, 15 - remaining),
+    }
 
 
 def match_event_playbook(title: str) -> dict[str, Any]:

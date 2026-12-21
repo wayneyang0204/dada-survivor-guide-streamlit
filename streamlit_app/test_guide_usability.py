@@ -35,7 +35,10 @@ def test_question_ranking(query, expected):
     ("2026-12-15T00:00:00+08:00","button-party-2026","upcoming"),
     ("2026-12-16T00:00:00+08:00","button-party-2026","active"),
     ("2026-12-21T00:00:00+08:00","button-party-2026","exchange"),
-    ("2026-12-22T00:00:00+08:00","event-budget",None),
+    ("2026-12-22T00:00:00+08:00","christmas-lucky-2026","active"),
+    ("2026-12-26T23:59:59+08:00","christmas-lucky-2026","active"),
+    ("2026-12-27T00:00:00+08:00","christmas-lucky-2026","exchange"),
+    ("2026-12-28T00:00:00+08:00","event-budget",None),
 ])
 def test_current_lookup_uses_activity_clock(time,slug,state):
     now = datetime.fromisoformat(time)
@@ -47,6 +50,19 @@ def test_current_lookup_uses_activity_clock(time,slug,state):
     flower = content.get_guide("flower-workshop",guides)
     assert flower["status"]=="原期已結束" and "歷史" in preview(flower)[0]
     assert "進行中" not in str(preview(flower))
+
+
+@pytest.mark.parametrize("stars,spent,left,draws,unlock,gap", [
+    (None, None, None, None, None, None), (3, None, None, 8, None, None),
+    (2, 199, 15, 0, 1, 0), (3, 200, 14, 8, 0, 1),
+    (4, 200, 15, 10, 0, 0), (5, 201, 0, 12, 0, 15),
+])
+def test_christmas_draws(stars, spent, left, draws, unlock, gap):
+    from data_engine import christmas_draws, match_event_playbook
+    assert match_event_playbook("聖誕好禮，幸運加倍！")["official_event_id"] == "6848920481"
+    assert christmas_draws(stars, spent, left) == {
+        "draws": draws, "unlock_gap": unlock, "direct_gap": gap,
+    }
 
 
 def test_unknown_words_never_trigger_a_current_event():
