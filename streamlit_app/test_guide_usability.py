@@ -65,6 +65,21 @@ def test_christmas_draws(stars, spent, left, draws, unlock, gap):
     }
 
 
+@pytest.mark.parametrize("spent,balance,opened,target,gap,stop,after_max", [
+    (400, 64, 0, 825, 361, 400, 0),
+    (800, 14, 399, 825, 11, 400, 0),
+    (990, 8, 520, 1000, 2, 540, 0),
+    (990, 13, 520, 1000, 0, 520, 0),
+    (1100, 31, 600, 1200, 69, None, 69),
+    (1200, 0, 620, 1200, 0, 620, 0),
+])
+def test_christmas_chest_rewards_are_counted_once(spent, balance, opened, target, gap, stop, after_max):
+    from data_engine import christmas_target
+    assert christmas_target(spent, balance, opened, target) == {
+        "gap": gap, "stop": stop, "after_max": after_max, "gems": gap * 80,
+    }
+
+
 def test_unknown_words_never_trigger_a_current_event():
     assert not content.search_guides(content.GUIDES,"本期活動不存在的獎勵94444")
     assert not content.search_guides(content.GUIDES,"黃收藏品要怎麼升級不存在的效果")
