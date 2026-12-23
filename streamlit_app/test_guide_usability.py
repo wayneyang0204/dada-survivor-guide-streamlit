@@ -70,7 +70,10 @@ def test_christmas_draws(stars, spent, left, draws, unlock, gap):
     (800, 14, 399, 825, 11, 400, 0),
     (990, 8, 520, 1000, 2, 540, 0),
     (990, 13, 520, 1000, 0, 520, 0),
+    (990, 14, 520, 1000, 0, 520, 0),
+    (1100, 26, 600, 1200, 74, None, 74),
     (1100, 31, 600, 1200, 69, None, 69),
+    (1100, 32, 600, 1200, 68, None, 68),
     (1200, 0, 620, 1200, 0, 620, 0),
 ])
 def test_christmas_chest_rewards_are_counted_once(spent, balance, opened, target, gap, stop, after_max):
@@ -78,6 +81,18 @@ def test_christmas_chest_rewards_are_counted_once(spent, balance, opened, target
     assert christmas_target(spent, balance, opened, target) == {
         "gap": gap, "stop": stop, "after_max": after_max, "gems": gap * 80,
     }
+
+
+def test_christmas_shop_coupons_and_aliases():
+    from data_engine import CHRISTMAS_SHOP, match_event_playbook
+    for term in ("冬季幸運加倍", "超值助力券", "超值折價券"):
+        assert match_event_playbook(term)["guide_slug"] == "christmas-lucky-2026"
+    materials = sum(price * limit for name, (price, limit) in CHRISTMAS_SHOP.items()
+                    if name in ("矩陣能量", "異寵化形碎片自選包", "神火特工萬用碎片"))
+    assert materials == 73500
+    assert CHRISTMAS_SHOP["超值助力券"] == (3400, 15)
+    assert materials + 15 * CHRISTMAS_SHOP["超值助力券"][0] == 124500
+    assert CHRISTMAS_SHOP["超值折價券"] == (550, 60)
 
 
 def test_unknown_words_never_trigger_a_current_event():
