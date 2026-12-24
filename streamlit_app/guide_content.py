@@ -416,6 +416,10 @@ def tech_query(query: str):
 
 
 def search_guides(guides: list[dict], query: str = "", category: str = "全部", *, now=None) -> list[dict]:
+    from battle_plan import matching_tactics
+    if matches := matching_tactics(query):
+        slugs = dict.fromkeys(item.slug for _, item in matches)
+        return [g for slug in slugs for g in guides if g["slug"] == slug and category in ("全部", g["category"])]
     if asks_for_event(query):
         from activity_status import current_playbook
         from data_engine import EVENT_PLAYBOOKS

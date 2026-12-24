@@ -78,6 +78,8 @@ def save(values: dict, completed_title: str | None = None, restoring: bool = Fal
             st.session_state["completion_undo"] = {"before": before, "title": completed_title}
             st.session_state.setdefault("completed_steps", []).append(completed_title)
         st.session_state["player_profile"] = combined
+        if restoring or (st.session_state.get("battle_choice") and st.session_state["battle_choice"][0] != combined["mode"]):
+            st.session_state.pop("battle_choice", None)
         st.session_state.pop("route_selected_id", None)
         st.session_state["profile_updated"] = datetime.now().isoformat(timespec="minutes")
         st.session_state["editor_revision"] = st.session_state.get("editor_revision", 0)+1
@@ -114,7 +116,7 @@ def choice(label: str, key: str, values: tuple, p: dict, label_visibility: str =
     options = (None, *values)
     name = widget_key(f"profile_{key}_{p.get('_input_scope') or 'profile'}")
     return remember_widget(name, st.selectbox(label, options, index=options.index(p.get(key)) if p.get(key) in options else 0,
-        label_visibility=label_visibility,
+        label_visibility=label_visibility, placeholder="尚未確認",
         format_func=lambda x: "尚未確認" if x is None else "是" if x is True else "否" if x is False else str(x),
         key=name))
 
@@ -128,7 +130,7 @@ def stars(label: str, key: str, p: dict):
 def star_choice(label: str, key: str, p: dict):
     name = widget_key(f"profile_{key}_{p.get('_input_scope') or 'profile'}")
     return remember_widget(name, st.selectbox(label, (None, *range(11)), index=0 if p[key] is None else p[key]+1,
-        format_func=lambda x: "尚未確認" if x is None else engine.STARS[x],
+        format_func=lambda x: "尚未確認" if x is None else engine.STARS[x], placeholder="尚未確認",
         key=name))
 
 
@@ -179,7 +181,7 @@ def render_step_inputs(step: dict, p: dict, compact: bool = False) -> None:
                 ready = remember_widget(ready_key, st.selectbox("箱子可選目標期數，且其他碎片／條件都符合" if kind == "collection" else "目標角色碎片、量子碎片與連攜條件都符合",
                     (None, True, False), index=(None, True, False).index(quote["materials_ready"]),
                     format_func=lambda x: "尚未確認" if x is None else "已核對，符合" if x else "尚未齊全",
-                    key=ready_key))
+                    placeholder="尚未確認", key=ready_key))
                 st.caption("需要多階升級時，請合計整段材料；不同期自選箱不可只加總箱數。這是你核對的材料，不是本站推算成本。")
                 if sid == "boots_set":
                     st.warning("本目標是四件全部達到黃三星：請合計所有缺件，並確認鞋子永恆神鑄的冰甲已啟用。只升好一件，請到「我的帳號」更新實際星數。")
@@ -495,28 +497,35 @@ def render_home() -> None:
             if st.button(f"直接核對{focus[0]} →", key="start_focus", type="primary", width="stretch"):
                 save({"mode": engine.MODES[0]})
             st.button("取消限定項目", on_click=focus_questions, args=(None,), type="tertiary")
-        st.caption('選主位與覺醒，或先比較其他系統。不用先查庫存。')
+        st.caption('先選模式和目標。只想查裝備或收藏，可以略過角色。')
         pick, paste = st.tabs(['點選角色', '貼一行配置'])
         with pick, st.container(key="onboarding"):
             with st.form("quick_profile", border=False):
-                mode = remember_widget("setup_mode", st.selectbox("主要模式", engine.MODES, key=widget_key("setup_mode")))
+                mode_col, focus_col = st.columns(2)
+                with mode_col:
+                    mode = remember_widget("setup_mode", st.selectbox("主要模式", engine.MODES, key=widget_key("setup_mode")))
+                with focus_col:
+                    goal = remember_widget("setup_focus", st.selectbox("目前最想解決的問題", engine.FOCUSES, key=widget_key("setup_focus")))
                 hero_col, level_col = st.columns(2)
                 with hero_col:
-                    hero = remember_widget("setup_survivor", st.selectbox("主位特工", ("維納托", "塔洛莎", "楊大師", "金", "其他"), index=None, placeholder="選目前主位", key=widget_key("setup_survivor")))
+                    hero = remember_widget("setup_survivor", st.selectbox("主位特工", engine.SURVIVORS, index=None, placeholder="選目前主位", key=widget_key("setup_survivor")))
                 with level_col:
                     level = remember_widget("setup_awakening", st.selectbox("覺醒等級", tuple(range(9)), index=None,
                         format_func=lambda n: f'R{n}', placeholder="選目前等級", key=widget_key("setup_awakening")))
-                st.caption('R0 代表尚未覺醒；這裡不是一般星數。')
+                st.caption('尚未覺醒請選 0 級。一般星數分開計算。')
+                setup = {"mode": mode, "growth_focus": goal}
                 if st.form_submit_button("建立我的升級路線", type="primary"):
-                    if hero is None or level is None:
+                    if mode == "新版區域行動" and hero is None and level is None:
+                        save(setup)
+                    elif hero is None or level is None:
                         st.error("請先填主位特工與覺醒等級；不確定的帳號資料可以之後補。")
                     else:
-                        save({"mode": mode, "survivor": hero, "awakening": level})
+                        save({**setup, "survivor": hero, "awakening": level})
                 if st.form_submit_button('角色稍後填，先看其他升級'):
-                    save({'mode': mode})
+                    save(setup)
                 if not focus and st.form_submit_button('只比較收藏與寵物'):
                     focus_questions("compare")
-                    save({'mode': mode})
+                    save(setup)
         with paste:
             intake(save,"route")
         st.caption('資料只保留於本次連線；可用「備份與匯入」留存紀錄。')
@@ -524,6 +533,25 @@ def render_home() -> None:
             decision_desk("route")
         return
     from quick_ui import contextual_brief, contextual_details, intake, priority_questions, comparison_strip
+    from battle_plan import elaine_note, current_tactic
+    from guide_ui import open_guide
+    selected_mode, issue = st.session_state.get("battle_choice", (None, None))
+    tactic = current_tactic(selected_mode, issue) if selected_mode == p["mode"] else None
+    if p["mode"] == "新版區域行動":
+        tactic = tactic or current_tactic(p["mode"], None)
+        st.markdown(f"**{tactic.headline}**")
+        st.write(tactic.action)
+        st.caption(tactic.stop)
+        st.button("查看區域一完整打法", on_click=open_guide, args=("regional-action",), key="zone_guide", width="stretch")
+        st.button("改選其他模式", on_click=edit_resource, args=("覺醒核心",), key="zone_exit")
+        return
+    if p["survivor"] == "伊狑":
+        st.info(elaine_note(p))
+        st.button("核對協同異寵星級", key="check_elaine", on_click=open_guide, args=("elaine-build",))
+    if tactic and tactic.focus == p["growth_focus"] and not (p["survivor"] == "伊狑" and tactic.slug == "elaine-build"):
+        st.markdown(f"**{tactic.issue}**　{tactic.headline}")
+        from guide_ui import open_shortcut
+        st.button(tactic.link, key="route_tactic", on_click=open_shortcut, args=(tactic.slug,), type="tertiary")
     plan = engine.priority_brief(p)
     if plan['primary'] or plan['technology_hint']:
         contextual_brief(p, show_details=False)
@@ -584,7 +612,7 @@ def render_detailed_route(p: dict) -> None:
 
 
 def render_character_pause(p: dict) -> None:
-    if p["awakening"] is not None:
+    if p["awakening"] is not None and p["survivor"] == "維納托" and p["awakening"] in (5, 6, 7):
         paused = p["awakening_goal"] is not None and p["awakening"] >= p["awakening_goal"]
         if paused:
             st.caption(f"主位先停在 R{p['awakening_goal']}，接著比較其他系統；協同仍會列入。")
@@ -598,7 +626,7 @@ def render_character_pause(p: dict) -> None:
 def render_profile() -> None:
     reset_saved_widget_drafts()
     p = profile()
-    page_heading("我的配置", "只改有變動的項目。留白代表未知，0 代表沒有。")
+    page_heading("我的配置", "只填確定的數字。留白代表未知，0 代表沒有。")
     step = None
     if st.session_state.get("player_profile"):
         from priority_intake import context_labels
@@ -606,9 +634,6 @@ def render_profile() -> None:
         st.caption(p["mode"] + (" · 已填 " + "、".join(labels) if labels else " · 尚未填入裝備或角色"))
         if step := engine.recommend(p)["primary"]:
             st.button("回到升級路線 · " + step["title"], key="resume_profile", on_click=navigate, args=("下一步",), width="stretch")
-    from quick_ui import intake
-    with st.expander("不想逐項填？貼一行更新"):
-        intake(save,"profile")
     if p["estimated_balances"]:
         st.caption("部分庫存為推算值；請核對遊戲內數量後重新儲存。")
     if notice := st.session_state.pop("profile_notice", None):
@@ -618,14 +643,17 @@ def render_profile() -> None:
         nav, editor = st.columns([1, 3], gap="large")
         with nav:
             with st.container(key="profile_nav"):
-                section = st.radio("這次更新哪一項", sections, key="profile_section", label_visibility="collapsed")
+                section = st.radio("這次更新哪一項", sections, key="profile_section", label_visibility="collapsed", width="stretch")
             if not step:
                 st.button("← 回到升級路線", on_click=navigate, args=("下一步",), width="stretch")
-            render_backup(p)
         with editor:
             with st.container(key="profile_editor"):
                 st.markdown(f'<h2 class="editor-heading">{html.escape(section)}</h2>', unsafe_allow_html=True)
                 render_profile_form(p, section)
+    from quick_ui import intake
+    with st.expander("不想逐項填？貼一行更新"):
+        intake(save,"profile")
+    render_backup(p)
 
 
 def render_profile_form(p: dict, section: str) -> None:
@@ -639,7 +667,7 @@ def render_profile_form(p: dict, section: str) -> None:
         if section == "角色與模式":
             values["mode"] = remember_widget("profile_mode_editor", st.selectbox("主要模式", engine.MODES, index=engine.MODES.index(p["mode"]), key=widget_key("profile_mode_editor")))
             values["growth_focus"] = choice("目前最想解決的問題", "growth_focus", engine.FOCUSES, p) or engine.FOCUSES[0]
-            values["survivor"] = choice("主位特工", "survivor", ("維納托", "塔洛莎", "楊大師", "金", "其他"), p)
+            values["survivor"] = choice("主位特工", "survivor", engine.SURVIVORS, p)
             l, r = st.columns(2)
             with l:
                 values["awakening"] = number("主位覺醒等級", "awakening", p, 8)

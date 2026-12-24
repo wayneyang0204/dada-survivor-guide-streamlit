@@ -48,6 +48,14 @@ def answer(text, context=None, profile=None, now=None):
 
     if PRIVATE.search(q) or PRIVATE.search(content.normalize(text).replace(" ", "")):
         return reply("請只輸入遊戲名稱、等級或材料數量，別貼帳密、驗證碼或連結。")
+    from battle_plan import matching_tactics, LABELS, personal_detail
+    if matches := matching_tactics(q):
+        if len({m for m, _ in matches}) > 1:
+            return reply("你主要打哪個模式？短場看成形時間，長場看增益能維持多久。", prompts=tuple(name+"配裝" for name in LABELS.values()))
+        mode, first = matches[0]
+        detail = personal_detail(p, mode, first) or first.action
+        prompts = tuple(LABELS[m] + t.issue for m, t in matches[1:])
+        return reply(first.headline + "。\n\n" + detail + "\n\n" + first.stop, first.slug, prompts, action=detail, stop=first.stop)
     if not q or q in ("你好", "嗨", "哈囉", "hi", "hello", "可以問什麼", "怎麼用"):
         return reply("可以問升級順序、活動、配件或裝備。試試「維納托 R6，下一步？」", prompts=SAMPLES[:2])
     prior = content.get_guide(previous.get("slug"), guides)
@@ -72,7 +80,7 @@ def answer(text, context=None, profile=None, now=None):
         if q.startswith("為什麼") or q in ("原因", "有什麼限制"):
             detail = previous.get("reason") or prior["caution"]
         elif "停" in q:
-            detail = prior.get("stop") or prior["verdict"]
+            detail = previous.get("stop") or prior.get("stop") or prior["verdict"]
         else:
             detail = previous.get("action") or guide_action(prior)
         return {"message": detail, "slug": prior["slug"], "prompts": (), "context": previous}

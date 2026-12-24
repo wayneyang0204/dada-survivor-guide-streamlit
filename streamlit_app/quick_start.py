@@ -20,7 +20,7 @@ def ss_recipe(current: int, target: int) -> dict:
 
 
 HERO_ALIASES = {"維納托":"維納托", "維托爾":"維納托", "塔洛莎":"塔洛莎", "塔洛西婭":"塔洛莎",
-                "楊大師":"楊大師", "金":"金"}
+                "伊狑":"伊狑", "伊羚":"伊狑", "楊大師":"楊大師", "金":"金"}
 LABELS = {"survivor":"主位", "awakening":"主位覺醒", "taloxa":"塔洛莎覺醒", "yang":"楊大師覺醒", "king":"金覺醒",
           "awakening_cores":"覺醒核心", "s_shards":"主位S碎片", "relic_cores":"神器核心", "red_boxes":"傳奇收藏自選箱",
           "hearts":"收藏之心", "advanced_hearts":"高級收藏之心", "weapon":"武器", "weapon_e":"永恆神鑄 E",

@@ -25,10 +25,11 @@ STOCK_LABELS = {"hearts": "收藏之心", "advanced_hearts": "高級收藏之心
                 "awakening_cores": "覺醒核心", "s_shards": "主位S特工碎片", "relic_cores": "神器核心"}
 READY_STATES = ("現在可做", "材料已足")
 FOCUSES = ("按目前配置補缺口", "首領傷害不足", "技能成形太慢", "生存不足")
+SURVIVORS = ("維納托", "塔洛莎", "伊狑", "楊大師", "金", "其他")
 FIELDS = {
     "mode": ("末世迴響", MODES),
     "growth_focus": ("按目前配置補缺口", FOCUSES),
-    "survivor": (None, ("維納托", "塔洛莎", "楊大師", "金", "其他")),
+    "survivor": (None, SURVIVORS),
     "awakening": (None, (0, 8)), "taloxa": (None, (0, 8)),
     "yang": (None, (0, 8)), "king": (None, (0, 8)),
     "awakening_goal": (None, (0, 8)),

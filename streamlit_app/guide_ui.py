@@ -19,6 +19,23 @@ from field_tools import elaine_pet_limit, reserve_stat, compare_runs, event_wind
 PUBLIC_URL = "https://dada-survivor-guide.streamlit.app/"
 
 
+def reset_reading_position(page):
+    """A long page can leave the next article scrolled past the verdict."""
+    import inspect
+    view = (page, st.session_state.get("article_slug"),
+            st.session_state.get("home_topic", "全部") if page == "攻略首頁" else None)
+    last = st.session_state.get("reading_view")
+    st.session_state["reading_view"] = view
+    if last is None or view == last or "unsafe_allow_javascript" not in inspect.signature(st.html).parameters:
+        return
+    # Entirely static, local scrolling only. No query strings or user data in the script.
+    st.html("""<script>
+        requestAnimationFrame(() => {
+            document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0, behavior:'instant'});
+        });
+    </script>""", unsafe_allow_javascript=True)
+
+
 def clear_article() -> None:
     st.session_state.pop("article_slug", None)
     st.session_state.pop("article_origin", None)
@@ -51,7 +68,7 @@ def open_guide(slug: str) -> None:
         if page=="活動":
             st.session_state["article_origin"]["activity"] = {
                 k:v for k,v in st.session_state.items()
-                if k=="activity_selection" or k.startswith(("quick_gap_", "event_current_", "event_target_", "event_days_",
+                if k=="activity_selection" or k.startswith(("christmas26_", "quick_gap_", "event_current_", "event_target_", "event_days_",
                     "event_free_", "event_yield_", "event_price_", "event_gems_", "event_advanced_"))
             }
     st.session_state["article_slug"] = slug
@@ -193,6 +210,10 @@ def render_quick_queries() -> None:
 
 
 def preview(guide: dict, query: str = "") -> tuple[str, str]:
+    from battle_plan import matching_tactics, LABELS
+    for mode, item in matching_tactics(query):
+        if guide["slug"] == item.slug:
+            return LABELS[mode] + " · " + item.action, item.stop
     if guide["slug"]=="twin-tech-milestones" and (scenario := content.tech_query(query)):
         name, energy, twin = scenario
         part = next(part for part in TECH_ROUTES if part.startswith("雙生"+name))
@@ -218,7 +239,8 @@ def guide_row(guide: dict, prefix: str, query: str = "") -> None:
         answer, condition = preview(guide, query)
         st.write(answer)
         if condition:
-            st.caption(condition if guide.get('phase') else "適用：" + condition)
+            from battle_plan import matching_tactics
+            st.caption(condition if guide.get('phase') or matching_tactics(query) else "適用：" + condition)
         if query and not guide.get("reference_only") and guide.get("phase", {}).get("state", "active") == "active":
             rows = content.answer_rows(guide, query)
             if rows:
@@ -307,14 +329,17 @@ def start_comparison(topic: str | None) -> None:
     open_tool()
 
 
+def limited_notice():
+    from field_content import christmas_gift_notice
+    if notice := christmas_gift_notice():
+        with st.expander("聖誕登入禮　每封信限領 24 小時" if "24小時" in notice else "聖誕派對　個人禮包碼"):
+            st.markdown(notice)
+            st.button("領取步驟與截止時間", key="gift_steps", on_click=open_guide, args=("christmas-gifts-2026",))
+
+
 def home_brief() -> None:
     from activity_status import current_playbook
     from data_engine import EVENT_PLAYBOOKS
-    from next_step import priority_brief
-    if saved := st.session_state.get("player_profile"):
-        plan = priority_brief(saved)
-        if step := plan["primary"]:
-            st.markdown(f'<div class="resume-line"><span>{html.escape(plan["label"])}</span><strong>{html.escape(step["title"])}</strong></div>', unsafe_allow_html=True)
     event = current_playbook(EVENT_PLAYBOOKS)
     if event["state"] == "unknown":
         st.caption("本期活動待核對，先保留鑰匙與寶石。")
@@ -328,7 +353,45 @@ def home_brief() -> None:
         text = "先保留鑰匙和寶石，開放後再核對任務與獎勵。"
     when = {"active":"遊玩至 "+event["ends"], "exchange":"兌換至 "+event["exchange_ends"], "upcoming":"預計 "+event["starts"]+" 開始"}[event["state"]]
     st.markdown(f'<aside class="event-strip"><div><strong>{html.escape(model["name"])}</strong><span>{html.escape(when)}（臺灣）</span></div><p>{html.escape(text)}</p></aside>', unsafe_allow_html=True)
-    st.button("查看活動攻略", key="event_article", on_click=open_guide, args=(model["guide_slug"],), type="tertiary")
+    with st.container(key="event_links"):
+        read, calc = st.columns(2, gap="small")
+        read.button("查看活動攻略", key="event_article", on_click=open_guide, args=(model["guide_slug"],), width="stretch")
+        calc.button("本期活動 →", key="start_event", on_click=open_tool, kwargs={"activity": True}, width="stretch")
+
+
+def topic_picker():
+    with st.container(key="flight_topics"):
+        return st.radio("攻略分類", ("全部", *content.CATEGORIES), horizontal=True,
+                        format_func=lambda value: TOPIC_LABELS[value], key="home_topic", width="stretch")
+
+
+def open_shortcut(slug):
+    if slug == "twin-tech-milestones":
+        st.session_state["transfer_enabled"] = True
+    open_guide(slug)
+
+
+def render_shortcuts():
+    from next_step import priority_brief
+    with st.container(key="fast_read"):
+        if saved := st.session_state.get("player_profile"):
+            plan = priority_brief(saved)
+            step = plan["primary"]
+            label = step["title"] if step else "繼續核對配置"
+            st.markdown(f'<div class="resume-line"><span>{html.escape(plan["label"])}</span><strong>{html.escape(label)}</strong></div>', unsafe_allow_html=True)
+            st.button("回到我的升級路線", key="saved_route", on_click=open_tool, width="stretch")
+        st.markdown('<div class="tactic-header"><strong>常用工具</strong><span>直接查表或試算</span></div>', unsafe_allow_html=True)
+        routes = (("tech", "諧振換位", "twin-tech-milestones"),
+                  ("gear", "神鑄材料", "ss-material-recipes"),
+                  ("collection", "典藏館升星", "collection-hall"),
+                  ("pet", "收藏或寵物", "upgrade-roadmap"))
+        for offset in (0, 2):
+            for col, (icon, title, slug) in zip(st.columns(2, gap="small"), routes[offset:offset+2]):
+                with col, st.container(key="shortcut_" + icon):
+                    st.button(title, key="read_" + slug, on_click=open_shortcut, args=(slug,), width="stretch")
+        box, catalog = st.columns(2, gap="small")
+        box.button("自選箱怎麼選 →", key="start_box", on_click=open_guide, args=("red-choice-box",), width="stretch")
+        catalog.button("收藏品圖鑑 →", key="quick_catalog", on_click=open_collectible_catalog, width="stretch")
 
 
 def render_home(legacy: list[dict]) -> None:
@@ -342,33 +405,29 @@ def render_home(legacy: list[dict]) -> None:
         searching = bool(st.session_state.get('home_guide_search', '').strip())
         with st.container(key="short_scene" if searching or selected!="全部" else "full_scene"):
             st.markdown(flight_scene_markup(selected, detailed_count), unsafe_allow_html=True)
-        query = st.text_input("搜尋攻略", placeholder="搜尋攻略、角色或收藏品編號", max_chars=160,
+        query = st.text_input("搜尋攻略", placeholder="搜尋角色、裝備、收藏品或諧振能量", max_chars=160,
                               key="home_guide_search", icon=":material/search:", label_visibility="collapsed")
-        with st.container(key="flight_topics"):
-            category = st.radio("攻略分類", ("全部", *content.CATEGORIES), horizontal=True,
-                                format_func=lambda value: TOPIC_LABELS[value], key="home_topic", width="stretch")
+    if searching or selected != "全部":
+        category = topic_picker()
+    else:
+        category = selected
     if searching:
         with st.container(key="guide_search_results"):
             render_results(guides, query, category, "home_search")
         return
     if category == "全部":
-        with st.container(key="home_actions"):
-            upgrade, box, activity = st.columns(3, gap="small")
-            upgrade.button("看我的下一步 →", key="start_upgrade", on_click=open_tool, width="stretch", type="primary")
-            box.button("自選箱怎麼選 →", key="start_box", on_click=open_guide, args=("red-choice-box",), width="stretch")
-            activity.button("本期活動 →", key="start_event", on_click=open_tool, kwargs={"activity": True}, width="stretch")
+        from battle_plan import render_tactics
+        with st.container(key="mission_layout"):
+            play, tools = st.columns([1.4, 1], gap="medium")
+            with play:
+                render_tactics(guides)
+            with tools:
+                render_shortcuts()
+                limited_notice()
         with st.container(key="event_highlight"):
             home_brief()
-        with st.container(key="fast_read"):
-            st.markdown('<div class="guide-results-head"><h2>常用攻略</h2></div>', unsafe_allow_html=True)
-            routes = (("tech", "雙生配件諧振", "twin-tech-milestones"),
-                      ("collection", "典藏館開槽與升星", "collection-hall"),
-                      ("gear", "神鑄材料查表", "ss-material-recipes"),
-                      ("pet", "收藏與寵物先升誰", "upgrade-roadmap"))
-            for offset in (0, 2):
-                for col, (icon, title, slug) in zip(st.columns(2, gap="small"), routes[offset:offset+2]):
-                    with col, st.container(key="shortcut_" + icon):
-                        st.button(title, key="read_" + slug, on_click=open_guide, args=(slug,), width="stretch")
+        st.markdown('<div class="tactic-header"><strong>按系統找攻略</strong></div>', unsafe_allow_html=True)
+        topic_picker()
         from live_events import render_updates
         render_updates()
         recent = [content.get_guide(slug, guides) for slug in st.session_state.get("recent_guides", [])]
@@ -387,7 +446,6 @@ def render_home(legacy: list[dict]) -> None:
             render_library_brief(guides)
             with st.container(key="flight_topic_preview"):
                 render_directory(guides, category, "home")
-            st.button('收藏品圖鑑 →', on_click=open_collectible_catalog, width='stretch')
     else:
         if category == "活動玩法":
             from live_events import render_updates
@@ -404,7 +462,7 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
     with st.container(key="guide_directory"):
         # Build rows in reading order: phone stacking must not reorder 1,3,5,2,4,6.
         for row_start in range(0, len(categories), 2):
-            columns = st.columns(2, gap="medium")
+            columns = st.columns(min(2, len(categories)-row_start), gap="medium")
             for offset, topic in enumerate(categories[row_start:row_start + 2]):
                 index = row_start + offset
                 entries = [g for g in core if g["category"] == topic]
@@ -419,7 +477,8 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
                         for guide in shown:
                             with st.container(key=f"directory_{prefix}_{guide['slug']}"):
                                 article_button(guide, prefix)
-                                st.caption(preview(guide)[0])
+                                if category != "全部":
+                                    st.caption(preview(guide)[0])
                         rest = entries[len(shown):]
                         if rest or not entries:
                             with st.expander(f"瀏覽{topic} · 另{len(rest)}篇" if entries else f"瀏覽{topic}來源", expanded=not entries):
@@ -436,7 +495,6 @@ def render_directory(guides: list[dict], category: str, prefix: str) -> None:
 
 def render_index(legacy: list[dict]) -> None:
     guides = content.all_guides(legacy)
-    render_library_brief(guides)
     search, topic = st.columns([2, 1])
     with search:
         query = st.text_input("搜尋本站攻略", placeholder="標題、角色、裝備或內文關鍵字", max_chars=160, key="guide_query")
@@ -444,6 +502,7 @@ def render_index(legacy: list[dict]) -> None:
         category = st.selectbox("攻略分類", ("全部", *content.CATEGORIES), key="guide_topic")
     if not query.strip() and category == "全部":
         render_directory(guides, category, "index")
+        render_library_brief(guides)
         references = [guide for guide in guides if guide.get("reference_only")]
         if references:
             with st.expander(f"來源摘要與歷史資料（{len(references)}）"):
@@ -523,7 +582,9 @@ def render_field_tool(slug: str) -> None:
             render_guild_budget("article_guild")
     if slug == "elaine-build":
         with st.popover("核對我的第二寵上限", width="stretch"):
-            stage = st.number_input("伊狑覺醒 R", min_value=0, max_value=8, value=None, key="elaine_limit_r")
+            saved = st.session_state.get("player_profile", {})
+            stage = st.number_input("伊狑覺醒 R", min_value=0, max_value=8,
+                                    value=saved.get("awakening") if saved.get("survivor") == "伊狑" else None, key="elaine_limit_r")
             stars = st.selectbox("協同異寵實際覺醒", (None, *range(11)),
                 format_func=lambda x: "尚未填寫" if x is None else "未持有" if x == 0 else
                 ("黃" + str(x) if x <= 5 else "紅" + str(x - 5)), key="elaine_limit_pet")
@@ -613,6 +674,12 @@ def render_article(slug: str, legacy: list[dict]) -> None:
                 st.code(PUBLIC_URL + "?guide=" + quote(guide["slug"], safe=""), language=None, wrap_lines=True)
     st.markdown(article_bookmark_markup(guide["category"]), unsafe_allow_html=True)
     page_heading(guide["title"], "")
+    if slug == "twin-tech-milestones":
+        from battle_plan import render_transfer
+        with st.container(key="transfer_tool"):
+            render_transfer()
+    elif slug == "ss-material-recipes":
+        render_field_tool(slug)
     date = f"來源更新：{guide['source_date']}" if guide["source_date"] else "來源未標發布日" if guide["sources"] else "本站方法說明"
     checked = f" · 本站核對：{guide['checked']}" if guide["checked"] else " · 既有摘要，待重新核對" if guide.get("reference_only") else " · 非官方規則／排行"
     if guide["audience"] != "想確認操作與下一個有效門檻的玩家":
@@ -656,7 +723,8 @@ def render_article(slug: str, legacy: list[dict]) -> None:
                     <div><span>本次停點</span><p>{html.escape(guide['stop'])}</p></div>
                     <div><span>完成後</span><p>{html.escape(guide['next_after'])}</p></div></div>''', unsafe_allow_html=True)
             render_quick_decision(guide)
-            render_field_tool(guide["slug"])
+            if slug != "ss-material-recipes":
+                render_field_tool(guide["slug"])
             if guide.get("takeaways"):
                 st.write(guide["verdict"])
             topic = {"umbral-soul":"pet", "xeno-assist":"pet", "ordinary-pet-skills":"pet",

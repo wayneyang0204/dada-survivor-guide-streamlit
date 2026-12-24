@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import inspect
 import streamlit as st
 import quick_start as quick
 
@@ -68,7 +69,32 @@ def intake(save, prefix="quick"):
             st.warning('未套用的文字：'+'、'.join(result['unmatched'])+'。只會儲存上面已辨識的欄位。')
         st.caption('確認後更新已辨識欄位，其餘現況保留。更換主位會清除舊主位碎片／目標；覺醒或神鑄階級改變會重新核對材料，避免沿用舊確認。')
         if st.button('套用這行現況',key=f'{prefix}_apply',type='primary',width="stretch"):
-            save(quick.apply_fields(st.session_state.get('player_profile',{}),result['fields']))
+            changes = quick.apply_fields(st.session_state.get('player_profile',{}),result['fields'])
+            if prefix == "route" and not st.session_state.get("player_profile"):
+                changes.setdefault("mode", st.session_state.get("setup_mode"))
+                if changes["mode"] == st.session_state.get("setup_mode"):
+                    changes.setdefault("growth_focus", st.session_state.get("setup_focus"))
+            save(changes)
+
+
+def check_rows(step):
+    """Show the cost even when stock is missing. Never equate unknown with zero."""
+    rows = []
+    for c in step.get("checks", []):
+        state, label = c["state"], c["label"]
+        need, have = c.get("needed"), c.get("owned")
+        if need is not None:
+            label += f"　需 {need:,}"
+        if state == "short" and need is not None and have is not None:
+            status = f"有 {have:,}，還差 {need-have:,}"
+        elif state == "ready" and have is not None:
+            status = f"有 {have:,}，已足夠"
+        elif state == "unknown" and need is not None:
+            status = "庫存未填"
+        else:
+            status = c["detail"].replace("；", "，")
+        rows.append(f'<li data-state="{state}"><span>{html.escape(label)}</span><b>{html.escape(status)}</b></li>')
+    return '<ul class="stock-review">' + ''.join(rows) + '</ul>' if rows else ''
 
 
 def contextual_brief(p, show_details=True):
@@ -86,14 +112,14 @@ def contextual_brief(p, show_details=True):
             unknown = [c for c in first.get('checks', []) if c['state'] == 'unknown']
             if first['status'] == '待核對材料' and first.get('effect'):
                 action = first['effect']
-            checks=''.join(f'<li>{html.escape(c["label"])}：{html.escape(c["detail"])}</li>' for c in first.get('checks',[]) if c['state']=='short')
+            checks = check_rows(first)
             st.markdown(f'''<section id="upgrade-priority" class="priority-main" aria-label="本次第一步"><span class="priority-label">{html.escape(plan['label'])}</span>
                 <h3>{html.escape(first['title'])}</h3><p>{html.escape(action)}</p>
                 <p class="priority-entry"><b>遊戲入口</b>　{html.escape(operation['entry'])}</p>
-                <p><b>升到哪裡：</b>{html.escape(first['target'])}</p>
-                <ul class="priority-checks">{checks}</ul></section>''',unsafe_allow_html=True)
+                {checks}<p class="route-stop"><b>停手點</b>　{html.escape(first['stop'])}</p></section>''',unsafe_allow_html=True)
             if unknown:
-                st.caption('材料尚未核對。先比較升級方向；要算缺額時再填庫存。')
+                details = "、".join(dict.fromkeys(c["label"] for c in unknown))
+                st.caption(f'還有材料尚未核對。請確認{details}。')
             elif first.get('gap') and not checks:st.caption(first['gap'])
             from decision_ui import render_step_inputs, render_completion, edit_resource, selected_recommendation
             _,comparison=selected_recommendation(p)
@@ -107,7 +133,10 @@ def contextual_brief(p, show_details=True):
                 elif not primary_controls:
                     st.button('核對第一優先材料',on_click=open_details,width='stretch')
                 elif editable and first['status'] not in ('星數未達','資料未齊'):
-                    with st.popover('核對這一步的材料',width='stretch'):
+                    # A successful save should reveal the updated gaps on small screens.
+                    revision = st.session_state.get("editor_revision", 0)
+                    identity = {"key": f"stock_{first['id']}_{revision}"} if "key" in inspect.signature(st.popover).parameters else {}
+                    with st.popover('核對這一步的材料', width='stretch', **identity):
                         render_step_inputs(first,p,compact=True)
                 else:
                     st.button('更新這一項配置',on_click=edit_resource,args=(first['resource'],),width='stretch')
@@ -267,6 +296,10 @@ def priority_questions(p):
     if focus:
         name, ids = focus
         questions = sorted((q for q in questions if q["id"] in ids), key=lambda q: ids.index(q["id"]))
+    else:
+        from battle_plan import preferred_questions
+        order = preferred_questions(p, st.session_state.get("battle_choice"))
+        questions.sort(key=lambda q: order.index(q["id"]) if q["id"] in order else len(order))
     skipped = st.session_state.get('quick_skipped', {})
     pending = [q for q in questions if skipped.get(q['id']) != q['token']]
     requested = st.session_state.get('quick_requested')

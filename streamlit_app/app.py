@@ -36,12 +36,14 @@ _ui_interactions = importlib.reload(_ui_interactions)
 
 import data_engine as _data_engine
 import next_step as _next_step
+import battle_plan as _battle_plan
 import decision_ui as _decision_ui
 import ui_theme as _ui_theme
 import guide_content as _guide_content
 import guide_ui as _guide_ui
 
 _next_step = importlib.reload(_next_step)
+_battle_plan = importlib.reload(_battle_plan)
 import priority_intake as _priority_intake
 _priority_intake = importlib.reload(_priority_intake)
 import quick_ui as _quick_ui
@@ -797,9 +799,7 @@ elif 主頁面 == "資料庫":
 else:
     頁面 = 主頁面
 
-if 頁面 in ("攻略首頁", "活動最佳解") and (聖誕提醒 := _field_content.christmas_gift_notice()):
-    st.info(聖誕提醒)
-
+_guide_ui.reset_reading_position(頁面)
 if 頁面 == "攻略首頁":
     _guide_ui.render_home(攻略資料)
 elif 頁面 == "本站攻略":
@@ -812,6 +812,7 @@ elif 頁面 == "我的帳號":
     _decision_ui.render_profile()
 elif 頁面 == "活動最佳解":
     _decision_ui.page_heading("活動試算", "")
+    _guide_ui.limited_notice()
     from live_events import render_updates, latest_cards, unlisted_cards
     render_updates()
     if unlisted_cards(latest_cards(), _data_engine.EVENT_PLAYBOOKS):
@@ -866,7 +867,9 @@ elif 頁面 == "活動最佳解":
             活動文章.insert(0, 備援)
     if 活動文章:
         預設活動索引 = _activity_status.preferred_event([match_event_playbook(item["title"]) for item in 活動文章]) or 0
-        活動選項 = [f"{item['date']}｜{item['title']}" for item in 活動文章[:40]]
+        活動選項 = [f"{item['title'].split('｜')[0]}　·　{item['date']}" for item in 活動文章[:40]]
+        if len(set(活動選項)) != len(活動選項):
+            活動選項 = [f"{item['title']}　·　{item['date']}" for item in 活動文章[:40]]
         if requested:=st.session_state.pop('requested_activity',None):
             choice=next((label for label,item in zip(活動選項,活動文章) if match_event_playbook(item['title']).get('guide_slug')==requested),None)
             if choice:st.session_state['activity_selection']=choice
