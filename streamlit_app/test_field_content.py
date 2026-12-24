@@ -9,6 +9,26 @@ from test_decision_ui import APP, by_label
 from streamlit.testing.v1 import AppTest
 
 
+def test_christmas_gift_windows_are_separate_from_mitten_draws():
+    from datetime import datetime
+    from field_content import christmas_gift_notice
+    def notice(stamp):
+        return christmas_gift_notice(datetime.fromisoformat(stamp))
+    assert not notice("2026-12-22T23:59:59+08:00")
+    assert "24小時" not in notice("2026-12-23T23:59:59+08:00")
+    assert "24小時" in notice("2026-12-23T16:00:00+00:00")
+    assert "24小時" in notice("2026-12-28T23:59:59+08:00")
+    assert "24小時" not in notice("2026-12-29T00:00:00+08:00")
+    assert "https://activity.survivorio.com/christmas2027/index.html" in notice("2026-12-31T23:59:59+08:00")
+    assert not notice("2026-12-31T16:00:00+00:00")
+    guide = content.get_guide("christmas-gifts-2026", content.GUIDES)
+    for stamp, state in [("2026-12-29T00:00:00+08:00", "active"), ("2027-01-01T00:00:00+08:00", "ended")]:
+        article, = content.dated_guides([guide], datetime.fromisoformat(stamp))
+        assert article["phase"]["state"] == state and not article["has_calculator"]
+        if state == "active":
+            assert "先領遊戲信箱" not in article["verdict"] and not article["phase"]["can_spend"]
+
+
 def test_season_53_first_zone_separates_reward_from_projection():
     guide = content.get_guide("regional-action", content.GUIDES)
     assert guide["checked"] >= "2026-12-20"
@@ -40,7 +60,7 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'] in ('https://x.com/Survivor_ioJP/status/2132792792556753046', 'https://x.com/Survivor_ioJP/status/2134604747428737521') or source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12851/','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/','https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg','https://pbs.twimg.com/media/HZJiZaObUAARewc.jpg'))
+        assert source['url'] in ('https://activity.survivorio.com/christmas2027/index.html', 'https://x.com/Survivor_ioJP/status/2135695689132937452', 'https://x.com/Survivor_ioJP/status/2132792792556753046', 'https://x.com/Survivor_ioJP/status/2134604747428737521') or source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12851/','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/','https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg','https://pbs.twimg.com/media/HZJiZaObUAARewc.jpg'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:

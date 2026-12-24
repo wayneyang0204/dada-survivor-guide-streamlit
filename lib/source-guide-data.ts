@@ -26,6 +26,16 @@ export const SOURCE_API_URL =
 
 export const SOURCE_GUIDES: SourceGuide[] = [
   {
+    id: 'christmas-gifts-2026',
+    category: '關卡活動',
+    title: '聖誕登入禮與網頁捏捏｜兩封信分開領',
+    updated: '2026/12/24',
+    status: '現行',
+    summary: '5.5.1｜依日本官方公告換算臺灣時間，12 月 24 日至 28 日連續登入最多五份。官方網頁另有個人禮包碼。',
+    actions: ['每天登入後先領遊戲信件，每封有效 24 小時', '12 月 31 日 23:59 前用手機開啟下方官方活動頁，確認玩家編號並完成一款玩具', '打開網頁來信，複製個人碼並依提示兌換。同一玩家編號限換一次，不用公開發文'],
+    sourceUrl: 'https://activity.survivorio.com/christmas2027/index.html',
+  },
+  {
     id: 'christmas-lucky-2026',
     category: '關卡活動',
     title: '聖誕幸運加倍｜手套差額與兩種票券',

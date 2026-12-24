@@ -4,6 +4,13 @@ Source facts are summarized, never fetched while rendering. Editorial procedures
 are our own checklists, not a claim that a community tier list is universally best.
 """
 from __future__ import annotations
+from datetime import datetime, timezone
+
+# 網頁以官方貼文發布時間為可查證的起點，登入禮另有獨立時段。
+CHRISTMAS_WEB_START = "2026-12-23T19:15:06+08:00"
+CHRISTMAS_WEB_END = "2027-01-01T00:00:00+08:00"
+CHRISTMAS_LOGIN_START = "2026-12-24T00:00:00+08:00"
+CHRISTMAS_LOGIN_END = "2026-12-29T00:00:00+08:00"
 
 REVIEW_DATE = "2026-11-30"
 SOURCES = {
@@ -21,6 +28,8 @@ SOURCES = {
     "official_android_551": ("臺灣安卓商店｜5.5.1更新說明", "https://play.google.com/store/apps/details?id=com.dxx.firenow&hl=zh_TW&gl=TW", "2026-12-16"),
     "christmas_tw": ("臺灣蘋果商店｜聖誕好禮，幸運加倍！", "https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6848920481", None),
     "christmas_jp": ("日本官方社群｜聖誕抽獎規則與兌換期限", "https://x.com/Survivor_ioJP/status/2134604747428737521", "2026-12-20"),
+    "christmas_gifts_jp": ("日本官方社群｜聖誕登入信與網頁個人禮包碼", "https://x.com/Survivor_ioJP/status/2135695689132937452", "2026-12-23"),
+    "christmas_party": ("官方聖誕派對｜手機開啟捏捏活動", "https://activity.survivorio.com/christmas2027/index.html", "2026-12-24"),
     "christmas_details": ("第三方遊戲資料庫｜5.5.1聖誕累計、初始量與兌換表", "https://garrytools.com/event/details/99953359", "2026-12-22"),
     "christmas_missions": ("第三方遊戲資料庫｜5.5.1聖誕逐檔任務", "https://garrytools.com/event/missions/99953359", "2026-12-22"),
     "christmas_report": ("日本攻略部落格｜5.5.1開箱、直開與星星樹實測", "https://www.senilog.com/12851/", "2026-12-22"),
@@ -139,7 +148,40 @@ def entry(slug, category, title, summary, verdict, source_keys, sections, *,
     }
 
 
+def christmas_gift_notice(now=None):
+    current = now or datetime.now(timezone.utc)
+    if current.utcoffset() is None:
+        raise ValueError("請提供含時區的時間。")
+    if not datetime.fromisoformat(CHRISTMAS_WEB_START) <= current < datetime.fromisoformat(CHRISTMAS_WEB_END):
+        return ""
+    login = datetime.fromisoformat(CHRISTMAS_LOGIN_START) <= current < datetime.fromisoformat(CHRISTMAS_LOGIN_END)
+    mail = "**先收聖誕登入禮**　每天登入後開信箱，每封只保留24小時。登入送禮至12月28日。\n\n" if login else ""
+    return mail + f"[手機開啟聖誕派對]({SOURCES['christmas_party'][1]})　捏完一款玩具再拆信，每個玩家編號限兌換一次。網頁至臺灣時間12月31日23:59。"
+
+
 FIELD_GUIDES = [
+    entry("christmas-gifts-2026", "活動玩法", "聖誕登入禮與個人禮包碼｜兩封信怎麼領",
+        "遊戲信箱每天領，網頁派對另領個人碼。以下依日本官方公告換算臺灣時間。",
+        "先領遊戲信箱裡的限時獎勵，再用手機進官方聖誕派對。取得個人碼不需要公開發文。",
+        ["christmas_party", "christmas_gifts_jp"], [
+            table("先確認兩個期限", ["入口", "臺灣時間", "領取限制"], [
+                ["遊戲信箱", "12月24日至28日", "連續登入五天最多五份，每封寄出後24小時失效"],
+                ["官方聖誕派對網頁", "12月31日23:59活動結束", "每個玩家編號限兌換一次，拿到個人碼就先換"]]),
+            procedure("每天先收遊戲信", "登入要領獎的帳號，打開遊戲信箱，確認聖誕郵件倒數。",
+                "當天就領，不要等五封集齊。逾期的郵件無法補領。"),
+            procedure("用手機取得個人碼", "從本文的官方聖誕派對連結進入，可切換繁體中文。在官方頁確認遊戲內的玩家編號。",
+                "選一款捏捏玩具，完成後打開網頁來信。複製個人禮包碼，依頁面提示前往官方商店兌換。",
+                "想裝飾聖誕樹可繼續收集泥巴。重玩不會增加同一編號的兌換次數。"),
+        ], entrypoint="遊戲信箱／本文來源中的官方聖誕派對",
+        stop="同一編號兌換成功就可以停。別把個人碼貼到公開留言區。",
+        after="核對實際入帳的道具，再回到幸運加倍試算。沒有收到的手套不要預先加入。",
+        takeaways=["12月24日至28日每天開遊戲信箱", "每封信僅保留24小時", "網頁個人碼每個玩家編號限換一次"],
+        caution="網頁關閉時間與個人碼有效期分開看。官方未在公告中列出每封禮物內容，請以遊戲實領為準。",
+        related=["christmas-lucky-2026", "event-budget"],
+        keywords="聖誕節 聖誕登入禮 登錄 簽到 郵件 信箱 聖誕脆皮捏捏 禮包碼 聖誕派對 個人碼 聖誕樹",
+        faq=[("要參加日本社群抽獎嗎？", "不用。分享聖誕樹參加抽獎是另一個活動，與網頁個人碼分開。")],
+        status="5.5.1｜日本官方公告與官方活動頁", checked="2026-12-24"),
+
     entry("christmas-lucky-2026", "活動玩法", "聖誕幸運加倍｜手套差額、助力券與折價券",
         "臺灣時間12月22日至26日抽獎，27日仍可兌換。非開箱任務全滿後，核心自選箱先看400箱，異獸靈藥先看520箱。",
         "先領任務，將已用手套加上背包餘額。夠825或1,000隻就先用現有手套，別重複計入初始量。",
@@ -1382,6 +1424,8 @@ FIELD_GUIDES = [
         faq=[("能估每週固定拿幾顆核心？", "只有當期獎勵表與達標條件明確才能估；本站不把歷史活動當成固定週產量。")]),
 ]
 
+next(g for g in FIELD_GUIDES if g["slug"] == "christmas-gifts-2026").update(
+    starts_at=CHRISTMAS_WEB_START, ends_at=CHRISTMAS_WEB_END, schedule_source="official-social")
 next(g for g in FIELD_GUIDES if g["slug"] == "autumn-seabed").update(
     starts_at="2026-10-11T00:00:00+08:00", ends_at="2026-10-16T00:00:00+08:00")
 next(g for g in FIELD_GUIDES if g['slug']=='castle-cards').update(

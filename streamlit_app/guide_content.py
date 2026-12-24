@@ -7,7 +7,7 @@ import unicodedata
 from datetime import datetime, timezone
 from direction_content import DIRECTION_GUIDES, DIRECTION_ANSWERS
 from tech_routes import TECH_GUIDE
-from field_content import FIELD_GUIDES, FIELD_ANSWERS
+from field_content import FIELD_GUIDES, FIELD_ANSWERS, CHRISTMAS_LOGIN_END, CHRISTMAS_LOGIN_START
 
 
 CATEGORIES = ("特工養成", "裝備神鑄", "收藏典藏", "科技配件", "活動玩法", "寵物與關卡", "載具與模組")
@@ -324,6 +324,12 @@ def dated_guides(guides: list[dict], now=None) -> list[dict]:
         model = events.get(guide["slug"])
         if model or guide.get("starts_at"):
             phase = event_phase(model or guide, now)
+            if guide["slug"] == "christmas-gifts-2026" and phase["state"] == "active":
+                login = datetime.fromisoformat(CHRISTMAS_LOGIN_START) <= now < datetime.fromisoformat(CHRISTMAS_LOGIN_END)
+                phase = dict(phase, label="登入禮與網頁活動進行中" if login else "網頁活動進行中",
+                             action="官方聖誕派對至臺灣時間12月31日23:59，每個玩家編號限兌換一次。", can_spend=False)
+                if not login:
+                    guide = dict(guide, verdict="用手機到官方聖誕派對捏完一款玩具，拆信後依提示兌換個人碼。")
             guide = dict(guide, phase=phase, status=phase["label"], has_calculator=bool(model))
         elif guide["slug"] == "major-snow-gift-2026" and now >= datetime.fromisoformat("2026-12-22T00:00:00+08:00"):
             guide = dict(guide, status="序號已截止", phase=dict(state="ended", label="序號已截止", action="限時序號已過期。"))
