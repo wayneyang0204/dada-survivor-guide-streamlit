@@ -298,6 +298,47 @@
 .stApp .st-key-onboarding [data-testid=stElementContainer]:has([data-testid=stFormSubmitButton]) {width:100%!important}
 .stApp .st-key-onboarding [data-testid=stFormSubmitButton],.stApp .st-key-onboarding [data-testid=stFormSubmitButton] button {width:100%!important}
 .stApp .st-key-quick_context_brief [data-testid=stPopover] {margin-top:.25rem}
+.stApp .st-key-launch_scan button {
+  min-height:46px!important;background:#e9f4ed!important;color:#104632!important;
+  border:1px solid #9cc9b3!important;gap:.55rem!important;border-radius:14px!important;
+}
+.stApp .st-key-launch_scan button:hover {background:#d7efe1!important;border-color:#407b63!important}
+.stApp .st-key-launch_scan button p {font-weight:750!important;color:#104632!important}
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone] {
+  border:2px dashed #81ae98;border-radius:18px;background:#edf7f1;padding:1.25rem .8rem;
+  flex-wrap:wrap;justify-content:center;gap:.55rem;
+}
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzoneInstructions] {display:none}
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone]::before {
+  content:"可一次選 8 張，每張最多 10 百萬位元組";color:#315949;font-size:.875rem;
+}
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone] button[kind=secondary],
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone] button[kind=borderlessIcon] {
+  background:#155640!important;color:#fff!important;border:0;min-height:46px;min-width:10rem;font-size:0!important;
+}
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone] button[kind=secondary]>div,
+.stApp .st-key-scan_upload [data-testid=stFileUploaderDropzone] button[kind=borderlessIcon]>div {display:none}
+.stApp .st-key-scan_upload button[kind=secondary]::after {content:"選擇遊戲截圖";font-size:1rem;font-weight:700}
+.stApp .st-key-scan_upload button[kind=borderlessIcon]::after {content:"再加截圖";font-size:1rem;font-weight:700}
+.stApp .st-key-scan_controls [data-testid=stHorizontalBlock] {flex-wrap:nowrap!important;gap:.5rem!important}
+.stApp .st-key-scan_controls [data-testid=stColumn] {width:0!important;min-width:0!important;flex:1 1 0!important}
+.stApp .st-key-scan_verdict {background:white;border:1px solid #cbded1;border-top:4px solid #155640;border-radius:16px;padding:1rem}
+.stApp .st-key-scan_verdict h3 {margin:.18rem 0 .3rem;padding:0;color:#104632;line-height:1.42;font-size:1.25rem!important}
+.stApp .st-key-scan_verdict [data-testid=stVerticalBlock] {gap:.45rem}
+.stApp .scan-kicker {font-size:.9rem;color:#895226;font-weight:800}
+.stApp .st-key-scan_mode [role=radiogroup] {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem!important;width:100%}
+.stApp .st-key-scan_mode label[data-testid=stRadioOption] div:not([data-testid]):not(:has([data-testid=stMarkdownContainer])):not(:has(input)) {display:none}
+.stApp .st-key-scan_mode label[data-testid=stRadioOption] :has(> [data-testid=stMarkdownContainer]) {padding:0;justify-content:center}
+.stApp .st-key-scan_mode label[data-testid=stRadioOption] {border:1px solid #bad3c4;background:white;border-radius:10px;justify-content:center;padding:.3rem 0;min-height:44px;margin:0;width:100%;gap:0}
+.stApp .st-key-scan_mode label[data-testid=stRadioOption]>div:first-child {position:absolute;opacity:0;width:1px;height:1px;clip-path:inset(50%)}
+.stApp .st-key-scan_mode [data-testid=stRadioOption] input {opacity:0}
+.stApp .st-key-scan_mode label:has(input:checked) {background:#155640;border-color:#155640}
+.stApp .st-key-scan_mode label p {font-size:.9375rem!important;font-weight:700}
+.stApp .st-key-scan_mode label:has(input:checked) p {color:white}
+.stApp .st-key-scan_mode label:focus-within {outline:2px solid #c88634}
+@media(max-width:350px) {
+  .stApp .st-key-scan_mode [role=radiogroup] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 [data-testid="stForm"] [data-testid="InputInstructions"] > span {display:none}
 [data-testid="stForm"] [data-testid="InputInstructions"]::after {content:"按下方按鈕送出";font-size:.875rem}
 @media(max-width:760px) {

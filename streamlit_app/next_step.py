@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 import hashlib
 import json
 from field_tools import pet_milestone, UMBRAL_SOURCE
+from screenshot_facts import HEROES, GEAR, checked_inventory
 
 SCHEMA = 1
 CHECKED = "2026-09-07～09-08"
@@ -25,8 +26,9 @@ STOCK_LABELS = {"hearts": "收藏之心", "advanced_hearts": "高級收藏之心
                 "awakening_cores": "覺醒核心", "s_shards": "主位S特工碎片", "relic_cores": "神器核心"}
 READY_STATES = ("現在可做", "材料已足")
 FOCUSES = ("按目前配置補缺口", "首領傷害不足", "技能成形太慢", "生存不足")
-SURVIVORS = ("維納托", "塔洛莎", "伊狑", "楊大師", "金", "其他")
+SURVIVORS = (*HEROES, "其他")
 FIELDS = {
+    "scan_inventory": ({}, "inventory"),
     "mode": ("末世迴響", MODES),
     "growth_focus": ("按目前配置補缺口", FOCUSES),
     "survivor": (None, SURVIVORS),
@@ -43,7 +45,7 @@ FIELDS = {
     "stars1": ([], "stars4"), "stars2": ([], "stars8"),
     "advanced_hearts": (None, (0, 100000)),
     "advanced_cost": (None, (0, 100000)), "advanced_quote": (None, "text"),
-    "neck": (None, ("破壞者徽記", "其他")), "memory": (None, (0, 10)),
+    "neck": (None, (*GEAR["neck"], "其他")), "memory": (None, (0, 10)),
     "ss_boots": (None, (True, False)), "boot_stars": ([], "stars4"),
     "ice_armor_ready": (None, (True, False)),
     "crit_more_useful": (None, (True, False)), "crit_mode": (None, MODES),
@@ -51,7 +53,7 @@ FIELDS = {
     "dark_matter": (None, (0, 10)),
     "step_quotes": ({}, "quotes"),
     "estimated_balances": ([], "balances"),
-    "weapon": (None, ("雙絕槍", "其他")),
+    "weapon": (None, (*GEAR["weapon"], "其他")),
     "weapon_e": (None, (0, 5)), "weapon_v": (None, (0, 5)),
     "relic_cores": (None, (0, 10000)), "gear_materials_ready": (None, (True, False)),
     "drone_red": (None, (True, False)), "forcefield_red": (None, (True, False)),
@@ -78,7 +80,9 @@ def clean_profile(raw: dict) -> dict:
         if value is None:
             result[key] = default if key in ("mode", "growth_focus") or isinstance(default, (list, dict)) else None
             continue
-        if rule == "quotes":
+        if rule == "inventory":
+            value = checked_inventory(value)
+        elif rule == "quotes":
             if not isinstance(value, dict) or len(value) > 32:
                 raise ValueError("目標材料紀錄格式錯誤。")
             checked = {}

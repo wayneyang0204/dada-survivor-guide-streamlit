@@ -492,6 +492,8 @@ def render_home() -> None:
                 undo_completion()
     if first_visit:
         from quick_ui import decision_desk, intake, FOCUS_TOPICS, focus_questions
+        from screenshot_ui import launch
+        launch()
         if focus := FOCUS_TOPICS.get(st.session_state.get("question_focus")):
             st.caption("可以略過角色。先用末世迴響模式，之後可在「我的配置」切換。")
             if st.button(f"直接核對{focus[0]} →", key="start_focus", type="primary", width="stretch"):
@@ -627,6 +629,9 @@ def render_profile() -> None:
     reset_saved_widget_drafts()
     p = profile()
     page_heading("我的配置", "只填確定的數字。留白代表未知，0 代表沒有。")
+    from screenshot_ui import launch, saved_snapshot
+    launch()
+    saved_snapshot(p)
     step = None
     if st.session_state.get("player_profile"):
         from priority_intake import context_labels
@@ -700,7 +705,7 @@ def render_profile_form(p: dict, section: str) -> None:
             values["advanced_cost"] = number("進階該格所需高級收藏之心（遊戲顯示）", "advanced_cost", p, 100000)
             st.caption("第二套第8格與80傳奇星同時完成才有菁英／BOSS加成。紅五星八件才是80星。")
         elif section == "收藏品":
-            values["neck"] = choice("目前穿的項鍊", "neck", ("破壞者徽記", "其他"), p)
+            values["neck"] = choice("目前穿的項鍊", "neck", engine.FIELDS["neck"][1], p)
             values["memory"] = star_choice("記憶編輯器星數", "memory", p)
             values["dark_matter"] = star_choice("暗物質傀儡星數", "dark_matter", p)
             values["ss_boots"] = choice("是否使用SS冰霜戰靴", "ss_boots", (True, False), p)
@@ -730,7 +735,7 @@ def render_profile_form(p: dict, section: str) -> None:
             values["pet_materials_ready"] = choice("本節點全部本體、碎片、核心及其他材料已足", "pet_materials_ready", (True, False), p)
             st.caption("材料需包含到目標整段。更換已填寵物／星級／目標時，舊材料確認會清除；儲存後只需核對新目標。")
         else:
-            values["weapon"] = choice("主武器", "weapon", ("雙絕槍", "其他"), p)
+            values["weapon"] = choice("主武器", "weapon", engine.FIELDS["weapon"][1], p)
             l, r = st.columns(2)
             with l:
                 values["weapon_e"] = number("雙絕槍永恆神鑄 E", "weapon_e", p, 5)

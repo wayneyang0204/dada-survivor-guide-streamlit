@@ -782,7 +782,9 @@ _ui_interactions.render_motion()
 if st.session_state.get("guide_chat_open"):
     _guide_chat.render()
 
-if 主頁面 == "活動":
+if st.session_state.get("scan_open"):
+    頁面 = "截圖配裝"
+elif 主頁面 == "活動":
     頁面 = "活動最佳解"
 elif 主頁面 == "資料庫":
     if st.session_state.get("article_slug"):
@@ -800,7 +802,10 @@ else:
     頁面 = 主頁面
 
 _guide_ui.reset_reading_position(頁面)
-if 頁面 == "攻略首頁":
+if 頁面 == "截圖配裝":
+    from screenshot_ui import render_scan
+    render_scan()
+elif 頁面 == "攻略首頁":
     _guide_ui.render_home(攻略資料)
 elif 頁面 == "本站攻略":
     _guide_ui.render_index(攻略資料)

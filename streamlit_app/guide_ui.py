@@ -417,6 +417,8 @@ def render_home(legacy: list[dict]) -> None:
         return
     if category == "全部":
         from battle_plan import render_tactics
+        from screenshot_ui import launch
+        launch()
         with st.container(key="mission_layout"):
             play, tools = st.columns([1.4, 1], gap="medium")
             with play:

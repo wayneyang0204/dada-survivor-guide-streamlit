@@ -419,6 +419,9 @@ def toggle():
 
 
 def change_page():
+    if st.session_state.get("scan_open"):
+        from screenshot_ui import close_scan
+        close_scan()
     st.session_state["guide_chat_open"] = False
     guide_ui.clear_article()
 
