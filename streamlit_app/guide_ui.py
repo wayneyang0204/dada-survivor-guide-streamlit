@@ -332,7 +332,8 @@ def start_comparison(topic: str | None) -> None:
 def limited_notice():
     from field_content import christmas_gift_notice
     if notice := christmas_gift_notice():
-        with st.expander("聖誕登入禮　每封信限領 24 小時" if "24小時" in notice else "聖誕派對　個人禮包碼"):
+        title = "聖誕限量通用碼、登入信與個人碼" if "24小時" in notice else "聖誕通用碼與網頁個人碼"
+        with st.expander(title if "限量通用碼" in notice else "聖誕派對與登入禮"):
             st.markdown(notice)
             st.button("領取步驟與截止時間", key="gift_steps", on_click=open_guide, args=("christmas-gifts-2026",))
 
