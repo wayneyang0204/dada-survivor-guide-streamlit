@@ -298,6 +298,19 @@
 .stApp .st-key-onboarding [data-testid=stElementContainer]:has([data-testid=stFormSubmitButton]) {width:100%!important}
 .stApp .st-key-onboarding [data-testid=stFormSubmitButton],.stApp .st-key-onboarding [data-testid=stFormSubmitButton] button {width:100%!important}
 .stApp .st-key-quick_context_brief [data-testid=stPopover] {margin-top:.25rem}
+.stApp .st-key-scan_and_gifts [data-testid=stHorizontalBlock]{flex-wrap:nowrap!important;gap:.55rem!important}
+.stApp .st-key-scan_and_gifts [data-testid=stColumn]{min-width:0!important;flex:1 1 0!important;width:0!important}
+.stApp .st-key-scan_and_gifts button {padding-block:6px!important}
+.stApp .st-key-launch_gifts button {
+  min-height:46px!important;background:#fff4dc!important;border:1px solid #e9c788!important;
+  color:#794011!important;border-radius:14px!important;gap:.45rem!important;
+}
+.stApp .st-key-launch_gifts button p {font-weight:750!important;color:#794011!important}
+.stApp .st-key-launch_gifts button:hover{background:#ffecc2!important;border-color:#b67627!important}
+@media(max-width:450px){
+  .stApp .st-key-scan_and_gifts button{padding-inline:4px!important;gap:.25rem!important}
+  .stApp .st-key-scan_and_gifts button p{font-size:.91rem!important}
+}
 .stApp .st-key-launch_scan button {
   min-height:46px!important;background:#e9f4ed!important;color:#104632!important;
   border:1px solid #9cc9b3!important;gap:.55rem!important;border-radius:14px!important;

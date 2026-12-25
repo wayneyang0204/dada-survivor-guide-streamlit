@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from direction_content import DIRECTION_GUIDES, DIRECTION_ANSWERS
 from tech_routes import TECH_GUIDE
 from field_content import (FIELD_GUIDES, FIELD_ANSWERS, CHRISTMAS_LOGIN_END, CHRISTMAS_LOGIN_START,
-                           CHRISTMAS_CODE_START, CHRISTMAS_CODE)
+                           CHRISTMAS_CODE_START, CHRISTMAS_CODE, MAJOR_SNOW_CODE_END)
 
 
 CATEGORIES = ("特工養成", "裝備神鑄", "收藏典藏", "科技配件", "活動玩法", "寵物與關卡", "載具與模組")
@@ -338,7 +338,7 @@ def dated_guides(guides: list[dict], now=None) -> list[dict]:
             elif guide["slug"] == "christmas-gifts-2026" and phase["state"] == "ended":
                 guide = dict(guide, verdict="本期通用碼、登入禮及網頁活動已截止。請勿把未領的獎勵算進庫存。")
             guide = dict(guide, phase=phase, status=phase["label"], has_calculator=bool(model))
-        elif guide["slug"] == "major-snow-gift-2026" and now >= datetime.fromisoformat("2026-12-22T00:00:00+08:00"):
+        elif guide["slug"] == "major-snow-gift-2026" and now >= datetime.fromisoformat(MAJOR_SNOW_CODE_END):
             guide = dict(guide, status="序號已截止", phase=dict(state="ended", label="序號已截止", action="限時序號已過期。"))
         result.append(guide)
     return result

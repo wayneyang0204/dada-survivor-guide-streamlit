@@ -48,6 +48,8 @@ def answer(text, context=None, profile=None, now=None):
 
     if PRIVATE.search(q) or PRIVATE.search(content.normalize(text).replace(" ", "")):
         return reply("請只輸入遊戲名稱、等級或材料數量，別貼帳密、驗證碼或連結。")
+    if guide_ui.asks_for_codes(q):
+        return reply("打開兌換碼清單，選「帶碼去官方兌換」。公開碼會自動填好，遊戲編號和圖片驗證碼只在官方頁面輸入。", gifts=True)
     from battle_plan import matching_tactics, LABELS, personal_detail
     if matches := matching_tactics(q):
         if len({m for m, _ in matches}) > 1:
@@ -495,6 +497,8 @@ def render():
                 )
         if not turns:
             return
+        if turn["context"].get("gifts"):
+            st.button("查看兌換碼", key="chat_gifts", on_click=read_article, args=("gift-codes",), width="stretch")
         if turn["context"].get("compare"):
             st.button("比較我的收藏與寵物 →", key="chat_compare", on_click=compare, width="stretch")
         slugs = [turn["slug"]] if turn["slug"] else turn["context"].get("suggestions", [])

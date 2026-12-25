@@ -818,6 +818,7 @@ elif 頁面 == "我的帳號":
     _decision_ui.render_profile()
 elif 頁面 == "活動最佳解":
     _decision_ui.page_heading("活動試算", "")
+    _guide_ui.gift_button()
     _guide_ui.limited_notice()
     from live_events import render_updates, latest_cards, unlisted_cards
     render_updates()

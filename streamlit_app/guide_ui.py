@@ -268,7 +268,14 @@ def render_catalog_matches(query: str, category: str) -> int:
     return len(matches)
 
 
+def asks_for_codes(query: str) -> bool:
+    return any(term in query for term in ("兌換碼", "禮包碼", "序號", "通用碼", "兌換代碼"))
+
+
 def render_results(guides: list[dict], query: str, category: str, prefix: str) -> None:
+    match_codes = asks_for_codes(query)
+    if match_codes:
+        gift_button()
     results = content.search_guides(guides, query, category)
     core = [guide for guide in results if not guide.get("reference_only")]
     references = [guide for guide in results if guide.get("reference_only")]
@@ -312,6 +319,8 @@ def render_results(guides: list[dict], query: str, category: str, prefix: str) -
             for guide in references:
                 guide_row(guide, prefix)
     if not results and not catalog_count:
+        if match_codes:
+            return
         if outside or outside_catalog:
             st.info('目前分類沒有符合結果；其他分類有相符資料，可直接擴大搜尋。')
             return
@@ -327,6 +336,11 @@ def start_comparison(topic: str | None) -> None:
     from quick_ui import focus_questions
     focus_questions(topic)
     open_tool()
+
+
+def gift_button():
+    st.button("領兌換碼", icon=":material/redeem:", key="launch_gifts",
+              on_click=open_guide, args=("gift-codes",), width="stretch")
 
 
 def limited_notice():
@@ -419,7 +433,12 @@ def render_home(legacy: list[dict]) -> None:
     if category == "全部":
         from battle_plan import render_tactics
         from screenshot_ui import launch
-        launch()
+        with st.container(key="scan_and_gifts"):
+            scan, gifts = st.columns(2, gap="small")
+            with scan:
+                launch()
+            with gifts:
+                gift_button()
         with st.container(key="mission_layout"):
             play, tools = st.columns([1.4, 1], gap="medium")
             with play:
@@ -451,6 +470,7 @@ def render_home(legacy: list[dict]) -> None:
                 render_directory(guides, category, "home")
     else:
         if category == "活動玩法":
+            gift_button()
             from live_events import render_updates
             render_updates()
         with st.container(key="flight_topic_preview"):
@@ -659,6 +679,10 @@ def render_tech_tool() -> None:
 
 
 def render_article(slug: str, legacy: list[dict]) -> None:
+    if slug == "gift-codes":
+        from gift_ui import render_centre
+        render_centre()
+        return
     guides = content.all_guides(legacy)
     guide = content.get_guide(slug, guides)
     if guide is None:
@@ -677,6 +701,8 @@ def render_article(slug: str, legacy: list[dict]) -> None:
                 st.code(PUBLIC_URL + "?guide=" + quote(guide["slug"], safe=""), language=None, wrap_lines=True)
     st.markdown(article_bookmark_markup(guide["category"]), unsafe_allow_html=True)
     page_heading(guide["title"], "")
+    if slug in ("christmas-gifts-2026", "major-snow-gift-2026"):
+        gift_button()
     if slug == "twin-tech-milestones":
         from battle_plan import render_transfer
         with st.container(key="transfer_tool"):
