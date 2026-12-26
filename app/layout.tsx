@@ -15,26 +15,26 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL('https://dada-survivor-guide.wayne111wrtfc.chatgpt.site'),
   title: '噠噠攻略站｜噠噠特攻最新攻略與配裝',
-  description: '每日比對官方版本的噠噠特攻攻略站：武器排行、技能合成、角色配裝與關卡打法。',
+  description: '噠噠特攻攻略站每週一查核官方公告與兌換碼。上傳截圖，查看實戰配裝、升級順序與活動試算。',
   openGraph: {
     title: '噠噠攻略站',
-    description: '每日更新・快速配裝・輕鬆過關',
+    description: '實戰配裝、升級路線與活動試算，每週一查核兌換碼。',
     type: 'website',
     locale: 'zh_TW',
     images: [
       {
-        url: '/og.png',
-        width: 1731,
-        height: 909,
-        alt: '噠噠攻略站－每日更新、快速配裝、輕鬆過關',
+        url: '/dada-guide-hero.png',
+        width: 1672,
+        height: 941,
+        alt: '噠噠攻略站的特工在城市街道迎戰怪物',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: '噠噠攻略站',
-    description: '每日更新・快速配裝・輕鬆過關',
-    images: ['/og.png'],
+    description: '實戰配裝、升級路線與活動試算，每週一查核兌換碼。',
+    images: ['/dada-guide-hero.png'],
   },
 };
 

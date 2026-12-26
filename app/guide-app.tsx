@@ -147,8 +147,8 @@ export default function GuideApp() {
           </nav>
           <span className="inline-flex h-5 items-center justify-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 text-xs font-medium text-emerald-200">
             <span className="size-1.5 rounded-full bg-emerald-300" />
-            <span className="hidden sm:inline">每日自動更新</span>
-            <span className="sm:hidden">每日更新</span>
+            <span className="hidden sm:inline">每週一查核</span>
+            <span className="sm:hidden">每週查核</span>
           </span>
         </div>
       </header>
@@ -213,12 +213,12 @@ export default function GuideApp() {
               </p>
             </div>
             <h2 className="mt-3 text-3xl font-black tracking-tight">
-              最新版本，
+              每週一上午 9 點
               <br />
-              我們每天替你追。
+              核對官方公告
             </h2>
             <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">
-              每天上午 9:00 比對官方商店版本與公告；只有可核實的內容才會放進攻略。
+              依臺灣時間比對商店版本、活動和公開序號。確認會影響玩法或領取期限後，才會更新攻略。
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {OFFICIAL_UPDATE.sources.map((source) => (
@@ -753,7 +753,7 @@ export default function GuideApp() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <span>每日 09:00 自動查核</span>
+            <span>每週一 09:00 查核（臺灣時間）</span>
             <a className="hover:text-primary" href="#latest">
               資料來源
             </a>

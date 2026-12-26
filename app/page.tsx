@@ -24,7 +24,16 @@ function readDestination() {
 export default function Home() {
   const [destination, setDestination] = useState<ReturnType<typeof readDestination>>();
   useEffect(() => {
-    const refresh = () => setDestination(readDestination());
+    const refresh = () => {
+      const next = readDestination();
+      // Nested hosted frames can be wider than the phone. Keep deep links and
+      // avoid redirecting a live session on rotation or when opening the archive.
+      if (!next.classic && window.top === window && window.matchMedia('(max-width: 760px)').matches) {
+        window.location.replace(next.direct);
+        return;
+      }
+      setDestination(next);
+    };
     refresh();
     window.addEventListener('popstate', refresh);
     window.addEventListener('hashchange', refresh);
@@ -49,8 +58,9 @@ export default function Home() {
     <main className="handbook-shell">
       <iframe title="噠噠特攻攻略與我的配置" src={destination.embed} allow="clipboard-write; fullscreen" />
       <nav aria-label="其他開啟方式">
-        <a href={destination.direct} target="_blank" rel="noreferrer">直接開啟攻略</a>
-        <a href="?classic=1">舊版配裝與收藏</a>
+        <a href={destination.direct} target="_blank" rel="noreferrer">獨立開啟</a>
+        {destination.direct === handbook ? <a href="?guide=gift-codes">兌換碼</a> : <a href="/">攻略首頁</a>}
+        <a href="?classic=1">舊版圖鑑</a>
       </nav>
     </main>
   );
