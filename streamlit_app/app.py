@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import html
 import importlib
-import json
 from datetime import datetime
-from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -35,6 +33,7 @@ import ui_interactions as _ui_interactions
 _ui_interactions = importlib.reload(_ui_interactions)
 
 import data_engine as _data_engine
+import weekly_sources
 import next_step as _next_step
 import battle_plan as _battle_plan
 import decision_ui as _decision_ui
@@ -62,7 +61,6 @@ import guide_chat as _guide_chat
 _guide_chat = importlib.reload(_guide_chat)
 assess_event_plan = _data_engine.assess_event_plan
 diagnose_account = _data_engine.diagnose_account
-fetch_source_posts = _data_engine.fetch_source_posts
 load_collectible_catalog = _data_engine.load_collectible_catalog
 match_event_playbook = _data_engine.match_event_playbook
 optimize_player_plan = _data_engine.optimize_player_plan
@@ -70,10 +68,6 @@ rank_rewards = _data_engine.rank_rewards
 
 
 來源分類網址 = _data_engine.SOURCE_CATEGORY_URL
-來源介面網址 = (
-    "https://notalknote.xyz/wp-json/wp/v2/posts"
-    "?categories=624&per_page=6&_fields=link,title,date"
-)
 
 攻略資料 = [
     {"分類":"關卡活動", "標題":"聖誕幸運加倍｜開箱停點與兩種票券", "日期":"2026/12/23",
@@ -508,86 +502,9 @@ rank_rewards = _data_engine.rank_rewards
 ]
 
 
-@st.cache_data(ttl=900, show_spinner=False)
-def 取得最新文章() -> tuple[list[dict[str, str]], bool]:
-    try:
-        request = Request(來源介面網址, headers={"User-Agent": "Mozilla/5.0"})
-        with urlopen(request, timeout=8) as response:
-            posts = json.loads(response.read().decode("utf-8"))
-        items = []
-        for post in posts:
-            title = html.unescape(post["title"]["rendered"])
-            title = title.replace("【噠噠特攻】", "").strip()
-            title = title.replace("SP", "神火").replace("sp", "神火")
-            items.append(
-                {
-                    "標題": title,
-                    "日期": post["date"][:10].replace("-", "/"),
-                    "網址": post["link"],
-                }
-            )
-        return items, True
-    except Exception:
-        return [
-            {
-                "標題": "神火特攻第三彈：洛基實測攻略",
-                "日期": "2026/09/17",
-                "網址": "https://notalknote.xyz/survivorio-divine-fire-3-sp-loki-guide/",
-            },
-            {
-                "標題": "鉛筆王國秘寶攻略",
-                "日期": "2026/09/17",
-                "網址": "https://notalknote.xyz/survivorio-pencil-kingdom-treasure-guide/",
-            },
-            {
-                "標題": "洛基特工完整攻略",
-                "日期": "2026/09/15",
-                "網址": "https://notalknote.xyz/loki/",
-            },
-            {
-                "標題": "水上樂園大亂鬥攻略",
-                "日期": "2026/09/11",
-                "網址": "https://notalknote.xyz/survivorio-water-park-brawl-guide/",
-            },
-            {
-                "標題": "載具與模組完整攻略",
-                "日期": "2026/09/11",
-                "網址": "https://notalknote.xyz/survivorio-vehicle-and-unit-guide/",
-            },
-            {
-                "標題": "煲湯廚房攻略",
-                "日期": "2026/09/05",
-                "網址": "https://notalknote.xyz/survivorio-soup-kitchen-event-guide/",
-            },
-            {
-                "標題": "音樂圓盤大作戰攻略",
-                "日期": "2026/08/30",
-                "網址": "https://notalknote.xyz/survivor-io-music-disc-clash-guide/",
-            },
-            {
-                "標題": "四週年活動總結與資源投入心得",
-                "日期": "2026/08/28",
-                "網址": "https://notalknote.xyz/dadasurvivor-4th-anniversary-event-review/",
-            },
-            {
-                "標題": "第53季區域一攻略與矩陣能量實測",
-                "日期": "2026/12/19",
-                "網址": "https://notalknote.xyz/survivor-io-zone-operation-reward-upgrade-matrix-energy-guide/",
-            },
-            {
-                "標題": "幽暗之靈完整解析",
-                "日期": "2026/08/22",
-                "網址": "https://notalknote.xyz/survivor-io-umbral-soul-pet-guide-2026/",
-            },
-        ], False
-
-
-@st.cache_data(ttl=900, show_spinner=False)
 def 取得完整文章庫() -> tuple[list[dict], bool]:
-    try:
-        return fetch_source_posts(), True
-    except Exception:
-        return [], False
+    rows = weekly_sources.articles()
+    return rows, bool(rows)
 
 
 @st.cache_data(show_spinner=False)
@@ -761,7 +678,7 @@ brand.markdown(
         <span class="brand-mark" aria-hidden="true">{_ui_interactions.kite_markup("brand")}</span>
         <div><span class="brand-title">噠噠攻略站</span></div>
       </div>
-      <div class="masthead-edition">版本 {官方版本資訊['版本']}　·　{官方版本資訊['查核']} 更新</div>
+      <div class="masthead-edition">版本 {官方版本資訊['版本']}　·　{weekly_sources.SCHEDULE}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -791,12 +708,16 @@ elif 主頁面 == "資料庫":
     if st.session_state.get("article_slug"):
         頁面 = "閱讀攻略"
     else:
-        _decision_ui.page_heading("攻略索引", "")
-        頁面 = st.selectbox("要查什麼", ["本站攻略", "完整攻略庫", "收藏圖鑑", "最新文章", "配裝參考"], key="資料分類")
+        with st.container(key="index_navigation"):
+            heading, section = st.columns([1, 1], vertical_alignment="center")
+            with heading:
+                _decision_ui.page_heading("攻略索引", "")
+            頁面 = section.selectbox("要查什麼", ["本站攻略", "完整攻略庫", "收藏圖鑑", "最新文章", "配裝參考"],
+                                  key="資料分類", label_visibility="collapsed")
         with st.container(key="index_shortcuts"):
             left, right = st.columns(2, gap="small")
             left.button("收藏品圖鑑", key="index_catalog", on_click=_guide_ui.open_collectible_catalog, width="stretch")
-            right.link_button("角色圖鑑與舊版收藏", "https://dada-survivor-guide.wayne111wrtfc.chatgpt.site/?classic=1#characters", width="stretch")
+            right.link_button("舊版角色圖鑑", "https://dada-survivor-guide.wayne111wrtfc.chatgpt.site/?classic=1#characters", width="stretch")
     if 頁面 == "配裝參考":
         頁面 = "終局配裝"
 else:
@@ -817,10 +738,14 @@ elif 頁面 == "下一步":
 elif 頁面 == "我的帳號":
     _decision_ui.render_profile()
 elif 頁面 == "活動最佳解":
-    _decision_ui.page_heading("活動試算", "")
-    _guide_ui.gift_button()
-    _guide_ui.limited_notice()
+    with st.container(key="event_navigation"):
+        heading, rewards = st.columns([3, 1], vertical_alignment="center")
+        with heading:
+            _decision_ui.page_heading("活動試算", "")
+        with rewards:
+            _guide_ui.gift_button()
     from live_events import render_updates, latest_cards, unlisted_cards
+    活動判斷 = st.empty()
     render_updates()
     if unlisted_cards(latest_cards(), _data_engine.EVENT_PLAYBOOKS):
         if not st.toggle('查看已收錄活動／歷史試算', key='show_registered_events'):
@@ -829,7 +754,7 @@ elif 頁面 == "活動最佳解":
     if _activity_status.current_playbook(_data_engine.EVENT_PLAYBOOKS)['state']=='unknown':
         st.info('目前沒有已核對的遊玩或兌換時段。下方資料僅供歷史與復刻比對。')
     # The calculator must not wait for an external editorial feed to render.
-    # Live source browsing remains under the explicit latest-articles view.
+    # Weekly source browsing remains under the explicit latest-articles view.
     全部文章 = [{"title": item["標題"], "date": item["日期"], "excerpt": item["摘要"],
                 "link": item["來源"], "category": "活動攻略" if item["分類"] == "關卡活動" else item["分類"],
                 "freshness": item["狀態"]} for item in 攻略資料]
@@ -880,7 +805,8 @@ elif 頁面 == "活動最佳解":
         if requested:=st.session_state.pop('requested_activity',None):
             choice=next((label for label,item in zip(活動選項,活動文章) if match_event_playbook(item['title']).get('guide_slug')==requested),None)
             if choice:st.session_state['activity_selection']=choice
-        活動標籤 = st.selectbox("來源文章中的近期／歷史活動", 活動選項, index=min(預設活動索引, len(活動選項) - 1),key='activity_selection')
+        with st.expander("切換活動或查看歷史試算"):
+            活動標籤 = st.selectbox("來源文章中的近期／歷史活動", 活動選項, index=min(預設活動索引, len(活動選項) - 1),key='activity_selection')
         已選活動 = 活動文章[活動選項.index(活動標籤)]
     else:
         已選活動 = {
@@ -904,7 +830,7 @@ elif 頁面 == "活動最佳解":
     階段標題 = 活動模型['name']+' · '+活動階段['label']
     if 活動階段['state']=='active':
         階段標題 = 活動模型['name']+' · 至 '+活動階段['ends']+'（台灣）'
-    st.markdown(f'<div class="event-verdict"><strong>{html.escape(階段標題)}</strong><p>{html.escape(活動結論)}</p></div>', unsafe_allow_html=True)
+    活動判斷.markdown(f'<div class="event-verdict"><strong>{html.escape(階段標題)}</strong><p>{html.escape(活動結論)}</p></div>', unsafe_allow_html=True)
     if 獎勵節點 and 活動階段['state']=='active':
         快查開啟 = st.toggle("只填星數，看各檔還差多少", key=f"quick_gap_{活動欄位範圍}")
         if 快查開啟:
@@ -1174,9 +1100,9 @@ elif 頁面 == "完整攻略庫":
             st.info("沒有符合的主題。請切換到「來源文章」搜尋。")
 
     with 全部頁:
-        全部文章, 即時 = 取得完整文章庫()
-        if not 即時:
-            st.warning("來源目前無法連線；精選決策卡與收藏圖鑑仍可正常使用。")
+        全部文章, 已收錄 = 取得完整文章庫()
+        if not 已收錄:
+            st.warning("本週暫無文章索引，仍可使用精選決策卡與收藏圖鑑。")
         else:
             m1, m2, m3 = st.columns(3)
             m1.metric("來源文章", len(全部文章))
@@ -1202,8 +1128,8 @@ elif 頁面 == "完整攻略庫":
                 with st.container(key=f"source_article_{index}"):
                     st.caption(f"{item['category']} / {item['freshness']} / {item['date']}")
                     st.markdown(f"### {item['title']}")
-                    摘要 = item["excerpt"] or "來源未提供摘要，請開啟原文核對。"
-                    st.write(摘要[:280] + ("…" if len(摘要) > 280 else ""))
+                    if item["excerpt"]:
+                        st.caption("相關主題　" + item["excerpt"])
                     st.link_button("閱讀原文", item["link"])
 
 elif 頁面 == "收藏圖鑑":
@@ -1254,21 +1180,14 @@ elif 頁面 == "收藏圖鑑":
     )
 
 elif 頁面 == "最新文章":
-    st.subheader("最新來源動態")
-    全部文章, 全部即時 = 取得完整文章庫()
-    if 全部即時:
-        最新 = [{"標題": item["title"], "日期": item["date"], "網址": item["link"], "分類": item["category"]} for item in 全部文章[:15]]
-    else:
-        最新, _ = 取得最新文章()
-    st.caption(f"已同步完整來源，共 {len(全部文章)} 篇" if 全部即時 else "來源暫時無法連線，顯示最近備援資料")
-    for index, item in enumerate(最新):
+    全部文章, 已收錄 = 取得完整文章庫()
+    st.subheader("別說筆記 · 近期文章")
+    st.caption(f"{weekly_sources.SCHEDULE} · 已收錄 {len(全部文章)} 篇。社群文章請對照遊戲版本與當期規則。")
+    for index, item in enumerate(全部文章[:15]):
         with st.container(key=f"latest_article_{index}"):
-            col1, col2 = st.columns([4, 1])
-            col1.markdown(f"**{item['標題']}**")
-            col2.caption(item["日期"])
-            if item.get("分類"):
-                st.caption(item["分類"])
-            st.link_button("閱讀原始文章", item["網址"])
+            st.caption(f"{item['date']}　·　{item['category']}　·　{item['freshness']}")
+            st.markdown(f"**{item['title']}**")
+            st.link_button("閱讀原始文章", item["link"])
     st.link_button("查看完整文章分類", 來源分類網址)
 
 st.markdown('<div class="site-footer">噠噠攻略站 · 非官方玩家指南<br>資料查核日期見各篇攻略。版本變動以遊戲內公告為準；本站不登入或操作遊戲。</div>', unsafe_allow_html=True)

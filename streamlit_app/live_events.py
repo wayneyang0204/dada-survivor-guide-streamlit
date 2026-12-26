@@ -70,9 +70,9 @@ def discover(reader=read_public):
         return dict(checked=checked,state='unavailable',cards=[])
 
 
-@st.cache_data(ttl=900,show_spinner=False)
 def latest_cards():
-    return discover()
+    from weekly_sources import load
+    return load().get("events", {"state":"unavailable", "cards":[], "checked":None})
 
 
 def unlisted_cards(result, models, now=None):
@@ -81,27 +81,46 @@ def unlisted_cards(result, models, now=None):
     return [c for c in result['cards'] if c['id'] not in known and datetime.fromisoformat(c['starts_at'])<=now<datetime.fromisoformat(c['ends_at'])]
 
 
-@st.fragment(run_every='15m')
+def next_transition(models, cards, now):
+    """Seconds to the next known boundary, without polling the publisher."""
+    upcoming = [datetime.fromisoformat(row[key]) for row in (*models, *cards)
+                for key in ("starts_at", "ends_at", "exchange_ends_at") if row.get(key)]
+    target = min((stamp for stamp in upcoming if stamp > now), default=None)
+    if target is None:
+        return None
+    # Avoid firing just before the boundary, and respect the browser timer limit.
+    return min(2_000_000, (target - now).total_seconds() + 1)
+
+
 def render_updates():
-    from activity_status import event_phase
     from data_engine import EVENT_PLAYBOOKS
-    from zoneinfo import ZoneInfo
     result=latest_cards()
-    unlisted=unlisted_cards(result, EVENT_PLAYBOOKS)
-    # A timed fragment normally only redraws the source list. Rebuild the
-    # surrounding guide or spending controls if the available period changed.
-    signature=(tuple((m['guide_slug'],event_phase(m)['state']) for m in EVENT_PLAYBOOKS if m.get('guide_slug')),
-               tuple(sorted(card['id'] for card in unlisted)))
-    previous=st.session_state.get('event_window_signature')
-    st.session_state['event_window_signature']=signature
-    if previous is not None and previous!=signature:
-        st.session_state.pop('show_registered_events',None)
+    delay=next_transition(EVENT_PLAYBOOKS, result["cards"], datetime.now(timezone.utc))
+
+    @st.fragment(run_every=delay)
+    def display():
+        _display(result, EVENT_PLAYBOOKS)
+
+    display()
+
+
+def _display(result, models):
+    from activity_status import event_phase
+    from zoneinfo import ZoneInfo
+    now = datetime.now(timezone.utc)
+    unlisted = unlisted_cards(result, models, now)
+    signature = (tuple((m['guide_slug'], event_phase(m, now)['state']) for m in models if m.get('guide_slug')),
+                 tuple(sorted(card['id'] for card in unlisted)))
+    previous = st.session_state.get('event_window_signature')
+    st.session_state['event_window_signature'] = signature
+    if previous is not None and previous != signature:
+        st.session_state.pop('show_registered_events', None)
         st.rerun()
-    stamp=datetime.fromisoformat(result['checked']).astimezone(ZoneInfo('Asia/Taipei')).strftime('%m/%d %H:%M')
-    with st.expander('官方活動查核 · '+stamp):
-        st.caption('開啟此頁時查核，連線期間每15分鐘重查。官方活動卡的展示期限不當作遊戲遊玩或兌換截止。')
-        if st.button('立即重查官方活動',key='refresh_official_events'):
-            latest_cards.clear(); st.rerun()
+    with st.expander("官方活動卡與查核時間"):
+        if result.get("checked"):
+            stamp=datetime.fromisoformat(result["checked"]).astimezone(ZoneInfo("Asia/Taipei")).strftime("%Y/%m/%d")
+            st.caption(f"活動卡上次異動 {stamp} · 每週一上午 9 點查核（臺灣時間）")
+        st.caption("活動卡的展示期間與遊玩、兌換期限可能不同，請以遊戲內倒數為準。")
         if result['state']!='ok':
             st.warning('本次官方連線或格式核對未成功；下方為已收錄資料，未確認沒有新活動。')
         else:

@@ -186,13 +186,13 @@ def render_tactics(guides):
     tactic = current_tactic(mode, issue)
     st.session_state.setdefault("battle_mode", mode)
     with st.container(key="battle_panel"):
-        st.markdown('<div class="tactic-header"><strong>實戰配裝</strong><span>選模式，再選卡關原因</span></div>', unsafe_allow_html=True)
-        mode = st.radio("戰鬥模式", MODES, format_func=LABELS.get, horizontal=True, label_visibility="collapsed",
+        st.markdown('<div class="tactic-header"><strong>實戰配裝</strong><span>點選下方選項，立即換建議</span></div>', unsafe_allow_html=True)
+        mode = st.radio("戰鬥模式", MODES, format_func=LABELS.get, horizontal=True,
                         key="battle_mode", on_change=select_mode, width="stretch")
         issues = [t.issue for t in TACTICS[mode]]
         # Each mode has its own set of problems. Restore the last one on article return.
         issue = st.radio("卡關原因", issues, index=issues.index(tactic.issue) if tactic.issue in issues else 0,
-                         horizontal=True, label_visibility="collapsed", key="battle_issue", on_change=select_issue, args=(mode,), width="stretch")
+                         horizontal=True, key="battle_issue", on_change=select_issue, args=(mode,), width="stretch")
         tactic = current_tactic(mode, issue)
         guide = next(g for g in guides if g["slug"] == tactic.slug)
         source = "本站比較方法" if not guide.get("sources") else guide["sources"][0][0].split("｜")[0] + " · 核對 " + (guide.get("checked") or "詳見原文")

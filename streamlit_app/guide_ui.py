@@ -357,13 +357,18 @@ def home_brief() -> None:
     from data_engine import EVENT_PLAYBOOKS
     event = current_playbook(EVENT_PLAYBOOKS)
     if event["state"] == "unknown":
-        st.caption("本期活動待核對，先保留鑰匙與寶石。")
+        from live_events import latest_cards, unlisted_cards
+        cards = unlisted_cards(latest_cards(), EVENT_PLAYBOOKS)
+        title = cards[0]["title"] if cards else "本期活動待核對"
+        st.markdown(f'<aside class="event-strip"><div><strong>{html.escape(title)}</strong><span>規則待核對</span></div>'
+                    '<p>先領已完成的任務，保留鑰匙和寶石。舊活動的試算只供參考。</p></aside>', unsafe_allow_html=True)
+        st.button("查看活動資訊 →", key="start_event", on_click=open_tool, kwargs={"activity": True}, width="stretch")
         return
     model = next(m for m in EVENT_PLAYBOOKS if m.get("guide_slug")==event["guides"][0])
     if event["state"] == "active":
         text = model["verdict"]
     elif event["state"] == "exchange":
-        text = "遊玩已結束，請在商店倒數內兌換剩餘道具。"
+        text = "只剩兌換。用剩餘代幣補現役配置的缺口，不必再開箱或補鑽。"
     else:
         text = "先保留鑰匙和寶石，開放後再核對任務與獎勵。"
     when = {"active":"遊玩至 "+event["ends"], "exchange":"兌換至 "+event["exchange_ends"], "upcoming":"預計 "+event["starts"]+" 開始"}[event["state"]]
@@ -371,7 +376,8 @@ def home_brief() -> None:
     with st.container(key="event_links"):
         read, calc = st.columns(2, gap="small")
         read.button("查看活動攻略", key="event_article", on_click=open_guide, args=(model["guide_slug"],), width="stretch")
-        calc.button("本期活動 →", key="start_event", on_click=open_tool, kwargs={"activity": True}, width="stretch")
+        calc.button("本期活動 →", key="start_event",
+                    on_click=open_tool, kwargs={"activity": True}, width="stretch")
 
 
 def topic_picker():
@@ -433,23 +439,23 @@ def render_home(legacy: list[dict]) -> None:
     if category == "全部":
         from battle_plan import render_tactics
         from screenshot_ui import launch
-        with st.container(key="scan_and_gifts"):
-            scan, gifts = st.columns(2, gap="small")
-            with scan:
-                launch()
-            with gifts:
-                gift_button()
         from gift_ui import render_priority
-        render_priority()
+        with st.container(key="field_actions"):
+            with st.container(key="scan_and_gifts"):
+                scan, gifts = st.columns(2, gap="small")
+                with scan:
+                    launch()
+                with gifts:
+                    gift_button()
+            render_priority()
         with st.container(key="mission_layout"):
-            play, tools = st.columns([1.4, 1], gap="medium")
+            play, tools = st.columns([1.35, 1], gap="small")
             with play:
                 render_tactics(guides)
             with tools:
+                with st.container(key="event_highlight"):
+                    home_brief()
                 render_shortcuts()
-                limited_notice()
-        with st.container(key="event_highlight"):
-            home_brief()
         st.markdown('<div class="tactic-header"><strong>按系統找攻略</strong></div>', unsafe_allow_html=True)
         topic_picker()
         from live_events import render_updates

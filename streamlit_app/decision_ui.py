@@ -493,13 +493,17 @@ def render_home() -> None:
     if first_visit:
         from quick_ui import decision_desk, intake, FOCUS_TOPICS, focus_questions
         from screenshot_ui import launch
-        launch()
+        with st.container(key="scan_intro"):
+            message, action = st.columns([2, 1], vertical_alignment="center")
+            message.markdown("**用遊戲截圖建立配置**辨識後確認數值，就能比較升級順序。")
+            with action:
+                launch()
         if focus := FOCUS_TOPICS.get(st.session_state.get("question_focus")):
             st.caption("可以略過角色。先用末世迴響模式，之後可在「我的配置」切換。")
             if st.button(f"直接核對{focus[0]} →", key="start_focus", type="primary", width="stretch"):
                 save({"mode": engine.MODES[0]})
             st.button("取消限定項目", on_click=focus_questions, args=(None,), type="tertiary")
-        st.caption('先選模式和目標。只想查裝備或收藏，可以略過角色。')
+        st.caption('也可以直接選模式和目標。只想查裝備或收藏，可以略過角色。')
         pick, paste = st.tabs(['點選角色', '貼一行配置'])
         with pick, st.container(key="onboarding"):
             with st.form("quick_profile", border=False):
@@ -628,9 +632,13 @@ def render_character_pause(p: dict) -> None:
 def render_profile() -> None:
     reset_saved_widget_drafts()
     p = profile()
-    page_heading("我的配置", "只填確定的數字。留白代表未知，0 代表沒有。")
     from screenshot_ui import launch, saved_snapshot
-    launch()
+    with st.container(key="profile_heading"):
+        title, action = st.columns([2, 1], vertical_alignment="center")
+        with title:
+            page_heading("我的配置", "只填確定的數字。留白代表未知，0 代表沒有。")
+        with action:
+            launch()
     saved_snapshot(p)
     step = None
     if st.session_state.get("player_profile"):

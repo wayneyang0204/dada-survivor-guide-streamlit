@@ -40,6 +40,14 @@ export default function ({ parentElement, data }) {
   note.setAttribute("role", "status");
   const started = Date.now();
   const now = () => data.now + Math.max(0, Date.now() - started);
+  const day = 86400000, taipei = 8 * 3600000;
+  const calendarDay = stamp => Math.floor((stamp + taipei) / day);
+  function deadline(row) {
+    if (!row.end || isExpired(row)) return "";
+    const days = calendarDay(row.end - 1) - calendarDay(now());
+    if (days === 0) return "今天截止";
+    return days === 1 ? "明天截止" : days + " 天後截止";
+  }
   function isExpired(row) {
     return row.expired || (row.end && row.end <= now());
   }
@@ -60,6 +68,7 @@ export default function ({ parentElement, data }) {
   }
   const labels = { verified: "優先兌換", check: "待核對", done: "已領", archive: "舊碼" };
   let current = root.dataset.view || "verified";
+  let query = "", limit = 6;
   function storeLink(row, brief) {
     const visited = opened.has(row.code);
     const a = link(row.url, visited ? "再開官方頁 ↗" : brief ? "帶碼兌換 ↗" : "帶碼去官方兌換 ↗", "go");
@@ -84,13 +93,20 @@ export default function ({ parentElement, data }) {
   function home() {
     root.replaceChildren();
     const first = pending()[0];
-    if (!first) return;
+    if (!first) {
+      root.append(make("div", pendingClaimMessage(), "settled"));
+      return;
+    }
     const strip = make("div", "", "priority");
     const summary = make("div", "", "summary");
     const status = opened.has(first.code) ? "已開啟，待確認" : "官方已核對";
     summary.append(make("strong", first.code), make("div", status + " · " + first.note.slice(5), "date"));
     strip.append(summary, storeLink(first, true));
     root.append(strip);
+  }
+  function pendingClaimMessage() {
+    return data.rows.some(r => saved.has(r.code) && !isExpired(r))
+      ? "目前推薦的序號都已標記為已領" : "目前沒有已核對且仍在期限內的序號";
   }
   function card(row) {
     const expired = isExpired(row);
@@ -100,12 +116,13 @@ export default function ({ parentElement, data }) {
     const status = expired ? "已截止" : done ? "已標記" : row.ingame ? "遊戲內輸入" :
       opened.has(row.code) ? "已開啟，尚未確認入帳" : row.verified ? row.limits || "已核對" : "尚未核對";
     meta.append(make("span", status, "tag"));
+    if (row.verified && !expired && !done) meta.append(make("b", deadline(row), "countdown"));
     const sources = make("details", "", "evidence");
     sources.append(make("summary", "查看來源（" + row.evidence.length + "）"));
     for (const [name, url] of row.evidence) sources.append(link(url, name + " ↗", "source"));
     const title = make("div", "", "title");
     title.append(make("strong", row.code));
-    if (!expired && !done) {
+    if (!expired && !done && bucket(row) !== "archive") {
       title.append(button("複製", async e => {
         const el = e.currentTarget;
         try {
@@ -115,11 +132,13 @@ export default function ({ parentElement, data }) {
         } catch { el.textContent = "請長按序號複製"; }
       }, "copy"));
     }
-    tile.append(meta, title, make("div", row.note.replace(" 截止", expired ? " 已截止" : " 截止"), "date"));
+    tile.append(meta, title, make("div", expired && row.end ? row.note.replace(/ (已)?截止$/, " 已截止") : row.note, "date"));
     if (row.reward && !expired) tile.append(make("p", row.reward));
-    tile.append(make("div", row.decision, "reason"), sources);
+    sources.append(make("div", expired ? "已過兌換期限" : row.decision, "reason"));
+    tile.append(sources);
     const actions = make("div", "", "actions");
     if (bucket(row) === "verified" && row.url) {
+      tile.append(make("div", "序號會自動帶入，請到官方頁面完成驗證。", "reason"));
       actions.append(storeLink(row, false));
     } else if (row.ingame && !expired && !done) {
       actions.append(make("span", "請至遊戲內輸入"));
@@ -138,6 +157,8 @@ export default function ({ parentElement, data }) {
       const count = data.rows.filter(r => bucket(r) === id).length;
       const tab = button(label + " " + count, () => {
         current = id;
+        query = "";
+        limit = 6;
         note.textContent = "";
         draw();
         root.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
@@ -154,20 +175,39 @@ export default function ({ parentElement, data }) {
     const list = data.rows.filter(row => bucket(row) === current);
     if (current === "verified") list.sort((a, b) => Number(opened.has(a.code)) - Number(opened.has(b.code)));
     const grid = make("div", "", "list");
-    if (list.length) grid.append(...list.map(card));
     root.replaceChildren(tabs, note);
     if (!list.length) root.append(make("p", messages[current], "hint"));
     else if (current === "archive") root.append(make("p", "含已截止及公布超過 30 天、期限不明的序號。已截止的碼不提供兌換。", "hint"));
     else if (current === "check") root.append(make("p", "社群整理或轉載，仍待核對。期限與剩餘名額以官方回覆為準。", "hint"));
     if (!durable) root.append(make("p", "瀏覽器限制儲存，重新整理後標記可能消失。", "hint"));
-    root.append(grid);
+    const more = button("顯示更多", () => { limit += 6; updateGrid(); }, "more");
+    function updateGrid() {
+      const matches = list.filter(row => row.code.toLowerCase().includes(query.toLowerCase().trim()));
+      grid.replaceChildren(...matches.slice(0, limit).map(card));
+      if (!matches.length && list.length) grid.append(make("p", "這個分類找不到相符的序號。", "hint"));
+      more.hidden = matches.length <= limit;
+      more.textContent = "再看 " + Math.min(6, Math.max(0, matches.length - limit)) + " 筆";
+    }
+    if (list.length > 6 || (list.length && current === "archive")) {
+      const filter = make("input", "", "filter");
+      filter.type = "search";
+      filter.placeholder = "搜尋這個分類的序號";
+      filter.setAttribute("aria-label", filter.placeholder);
+      filter.autocomplete = "off";
+      filter.value = query;
+      filter.addEventListener("input", () => { query = filter.value; limit = 6; updateGrid(); });
+      root.append(filter);
+    } else query = "";
+    root.append(grid, more);
+    updateGrid();
   }
   let timer;
   function refresh() {
     clearTimeout(timer);
     draw();
     const cutoff = Math.min(...data.rows.filter(r => r.end && !isExpired(r)).map(r => r.end));
-    if (Number.isFinite(cutoff)) timer = setTimeout(refresh, Math.min(2147483647, Math.max(1, cutoff - now() + 10)));
+    const midnight = (calendarDay(now()) + 1) * day - taipei;
+    if (Number.isFinite(cutoff)) timer = setTimeout(refresh, Math.max(1, Math.min(cutoff, midnight) - now() + 10));
   }
   function sync(event) {
     if (event.key !== key && event.key !== visitKey && event.key !== null) return;

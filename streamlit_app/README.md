@@ -26,11 +26,15 @@ application is not a Cloudflare Worker.
   is assigned a guessed reward or target. Home/current-event entry selects the
   current registered period even after a previous historical selection.
   `live_events.py` discovers public Apple special-event cards independently of
-  editorial articles. A 15-minute cache and active-page fragment refresh bound
-  requests; users can force a fresh check. Unknown active event IDs are shown
-  explicitly and the calculator requires deliberate access to older records.
-  Offline/changed markup is labelled unavailable, never falsely up to date.
-  This runs on page visits/connected pages, not as an unattended background job.
+  editorial articles. Unknown active event IDs are shown explicitly and the
+  calculator requires deliberate access to older records.
+
+- Weekly publishing (Monday 09:00 Asia/Taipei). The existing Codex task runs
+  the project Python on `streamlit_app/weekly_sources.py` once, reviews source
+  and guide changes, then tests before committing. The app reads the published
+  index for codes, activity cards and article metadata. Visiting, searching and
+  switching tabs make no discovery requests. The local clock still handles
+  deadlines. An unchanged run leaves the index untouched.
 
 - 2026-10-28 adaptive intake: players can start without a character, or add one
   observation at a time directly below their current recommendation. Weapon E,
