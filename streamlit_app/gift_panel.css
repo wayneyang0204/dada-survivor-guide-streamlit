@@ -108,3 +108,100 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
  .official-head{gap:6px;padding:0 7px}
  .official-head b,.official-head .fallback{font-size:.8rem}
 }
+.account-bar,.account-label,.editor-head,.editor-actions,.player-shortcut,.progress-title,.finish-head{
+ display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+.account-bar,.account-editor,.finished{
+ background:#fff;border:1px solid #c7dcd1;border-radius:16px;padding:clamp(14px,2.4cqw,24px)
+}
+.account-bar{
+ padding:10px 14px;margin-bottom:10px;background:linear-gradient(100deg,#e5f4ec,#f6faf5);
+ border-color:#c1ddd0
+}
+.account-label{flex:1;min-width:0;justify-content:flex-start}
+.account-badge{
+ display:grid;place-items:center;background:#10594e;color:white;width:42px;height:42px;border-radius:50%;
+ flex:none;font-weight:750;font-size:1.1rem
+}
+.account-copy{display:grid;min-width:0;line-height:1.4;gap:2px}
+.account-copy b,.account-pick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-copy span{font-size:.84rem;color:#43665b;font-variant-numeric:tabular-nums}
+.account-label select,.account-fields input{
+ min-width:0;min-height:44px;color:inherit;font:inherit;background:white;border:1px solid #adcabe;border-radius:10px;
+ width:100%;padding:7px 10px
+}
+.account-label select{max-width:340px;font-weight:650;text-overflow:ellipsis;cursor:pointer;flex:1}
+.gifts select:focus-visible,.account-fields input:focus-visible{outline:3px solid #c77913;outline-offset:2px}
+.quiet,.add-account,.remove,.copy-number{
+ flex:none;font-size:.9rem;font-weight:650;min-height:42px;border-radius:10px;padding:7px 12px
+}
+.quiet:hover{background:#dfebe3}
+.add-account,.copy-number{background:#0c554b;color:white}
+.add-account::before{content:"＋";margin-right:4px}
+.add-account:hover,.copy-number:hover{background:#103e2f}
+.player-shortcut{padding:9px 16px;background:#e8f6ef;border-block:1px solid #d1e8de}
+.player-shortcut span{user-select:all;overflow-wrap:anywhere}
+.account-editor{display:grid;gap:14px}
+.account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.account-fields label{display:grid;gap:6px;min-width:0;font-weight:650}
+.account-fields input{font-weight:400;font-size:1rem}
+.account-editor .form-error,.remove{color:#a03422;font-weight:650}
+.form-error:empty{display:none}
+.editor-actions{justify-content:flex-end}
+.editor-actions .go,.finish-head .go{flex:none}
+.editor-actions .remove:first-child{margin-right:auto}
+.remove{background:#fff3ed;border:1px solid #edc7b9}
+.remove:hover{background:#ffe7df}
+.delete-check{display:grid;gap:12px;overflow-wrap:anywhere}
+.delete-check .remove{color:white;background:#a53526}
+.progress-area{border-top:1px solid #d9e7dd;padding-top:12px}
+.progress-title{font-size:.9rem}
+.progress-title span{font-size:.84rem;color:#42675a;font-variant-numeric:tabular-nums}
+.account-choices{display:flex;flex-wrap:wrap;gap:8px;max-height:152px;overflow:auto;padding:4px;margin:4px -4px -4px}
+.account-pick{
+ display:flex;align-items:center;gap:9px;min-height:42px;max-width:100%;border:1px solid #c4dbcf;
+ border-radius:11px;padding:6px 10px;font-size:.88rem;background:#fff
+}
+.account-pick span{font-weight:600;color:#8c490b;white-space:nowrap;font-size:.8rem}
+.account-pick.collected span{color:#1f6a52}
+.account-pick:hover{border-color:#16594b}
+.account-pick[aria-pressed=true]{background:#e4f4ec;border-color:#0c554b;box-shadow:inset 0 0 0 1px #0c554b}
+.finished{display:grid;gap:12px}
+.finish-head{flex-wrap:wrap;overflow-wrap:anywhere}
+.finish-head .go{max-width:100%;overflow-wrap:anywhere}
+.priority .date,.confirm .reason{overflow-wrap:anywhere}
+.jump{display:none}
+@container(max-width:740px){
+ .jump{display:block;min-height:44px;border-radius:10px;color:white;background:#0c554b;font-weight:700;margin-top:4px}
+ .jump::after{content:" ↓";margin-left:4px}
+ .form-help{display:none}
+ .official{scroll-margin-top:66px}
+ .official-head{min-height:40px}
+ .official-head .fallback{min-height:40px}
+}
+@container(max-width:540px){
+ .account-bar,.player-shortcut{gap:6px;padding:8px 10px}
+ .account-label:has(select) .account-badge{display:none}
+ .account-label{gap:8px}
+ .account-label select{padding-inline:6px;font-size:.92rem}
+ .account-fields{grid-template-columns:1fr}
+ .account-copy span{font-size:.78rem}
+ .account-badge{width:36px;height:36px}
+ .account-bar .quiet,.add-account{padding:6px 8px;font-size:.85rem}
+ .account-choices{gap:6px;max-height:104px}
+ .account-pick{font-size:.84rem;gap:7px}
+ .finish-head .go{width:100%}
+ .progress-area{padding-top:7px}
+}
+@container(max-width:365px){
+ .account-label .account-badge,.add-account::before{display:none}
+ .account-bar{padding:7px;gap:3px}
+ .account-bar .quiet{padding-inline:6px}
+ .account-label select{font-size:.86rem;padding-inline:2px}
+ .progress-title{gap:4px;font-size:.82rem}
+ .progress-title span{font-size:.78rem}
+}
+@container(min-width:280px) and (max-width:305px){
+ .tabs{grid-template-columns:1.45fr 1.1fr .9fr .9fr;gap:1px;padding:3px}
+ .tabs button{font-size:.77rem}
+}

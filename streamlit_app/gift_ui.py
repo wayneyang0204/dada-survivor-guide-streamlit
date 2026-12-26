@@ -16,7 +16,7 @@ def recent():
 
 def open_redemption():
     # The component sends a navigation signal only. Account fields belong to
-    # the publisher's cross-origin frame, outside of Streamlit widget state.
+    # local browser and the store form, outside of Streamlit widget state.
     from guide_ui import open_guide
     open_guide("gift-codes")
 
@@ -34,7 +34,7 @@ def render_list(rows, now, *, brief=False):
                    key="priority_gift" if brief else "public_gifts",
                    **({"on_redeem_change": open_redemption} if brief else {}))
         if not brief:
-            st.caption("只有你按「標記已領」才會記錄。標記只存在這個瀏覽器，實際發放以官方回覆為準。")
+            st.caption("帳號與領取紀錄只存在此瀏覽器。未指定帳號的舊紀錄保留在「訪客」。實際發放以官方回覆為準。")
     elif brief:
         if rows:
             st.button("立即兌換 · " + rows[0]["code"], on_click=open_redemption)
@@ -79,7 +79,8 @@ def render_codes():
         st.markdown(f"[日版公告轉載]({SOCIAL})　·　[別說筆記]({NOTES})　·　[口袋玩家]({MAGAZINE})")
         st.write("每週一上午 9 點查核公開來源。已知期限一到就會移入舊碼，短期或限量序號可能來不及收錄。")
         st.write("別說筆記的無課攻略列出收錄日期和序號，沒有逐碼標註原始公告。即使多個網站列出相同序號，也要核對官方公告和期限才會推薦。")
-        st.write("遊戲編號和圖片驗證碼只填在官方商城表單。攻略站無法讀取這兩欄，也無法查詢帳號是否已領或還有多少名額。")
+        st.write("「新增帳號」只在此瀏覽器儲存暱稱與遊戲編號，不會上傳到攻略站。共用裝置請使用訪客。清除網站資料會一併刪除這些紀錄。")
+        st.write("切換帳號後，請重新複製並核對官方表單內的編號。圖片驗證碼只填在官方表單。網站無法確認是否入帳，請在官方顯示成功後再按「標記已領」。")
         st.write("只收錄公開碼。官方期限優先，限量碼可能提前換完。圖片、專屬社群與個人信件中的序號可能無法自動收錄。")
         st.markdown(f"若官方商城沒有帶入序號，請複製後前往[官方兌換頁]({SOURCES['gift_redemption'][1]})。")
 
@@ -98,7 +99,7 @@ def render_centre():
     with st.container(key="event_navigation"):
         heading, previous = st.columns([3, 1], vertical_alignment="center")
         with heading:
-            page_heading("兌換碼", weekly_sources.SCHEDULE + " · 臺灣時間")
+            page_heading("兌換碼", weekly_sources.SCHEDULE)
         previous.button("← 返回攻略", key="gift_back", on_click=back, width="stretch")
     render_codes()
     limited_notice()

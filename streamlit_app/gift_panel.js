@@ -2,22 +2,77 @@
 export default function ({ parentElement, data, setTriggerValue }) {
   const root = parentElement.querySelector(".gifts");
   let resizeForm;
-  const key = "dada.public-gifts.v1";
-  const visitKey = "dada.opened-gifts.v1";
+  const bookKey = "dada.gift-accounts.v1";
+  const tabKey = "dada.gift-selection.v1";
+  const claimKey = id => "dada.public-gifts.v1" + (id ? "." + id : "");
+  const openKey = id => "dada.opened-gifts.v1" + (id ? "." + id : "");
   let durable = true;
-  function load(name) {
+  const fallback = new Map();
+  function read(name, empty) {
+    if (fallback.has(name)) return fallback.get(name);
     try {
-      const parsed = JSON.parse(localStorage.getItem(name) || "[]");
-      if (Array.isArray(parsed)) return new Set(parsed.filter(v => typeof v === "string"));
+      return JSON.parse(localStorage.getItem(name)) ?? empty;
     } catch { durable = false; }
-    return new Set();
+    return empty;
+  }
+  function write(name, value) {
+    try {
+      if (value === null) localStorage.removeItem(name);
+      else localStorage.setItem(name, JSON.stringify(value));
+      fallback.delete(name);
+    } catch {
+      durable = false;
+      fallback.set(name, value);
+    }
+  }
+  function load(name) {
+    const parsed = read(name, []);
+    return new Set(Array.isArray(parsed) ? parsed.filter(v => typeof v === "string") : []);
   }
   function save(name, items) {
-    try { localStorage.setItem(name, JSON.stringify([...items])); }
-    catch { durable = false; }
+    write(name, [...items]);
   }
-  let saved = load(key);
-  let opened = load(visitKey);
+  function readBook() {
+    const book = read(bookKey, {});
+    return Array.isArray(book.items) ? book.items.filter(a => a && typeof a.id === "string" && /^[a-f0-9-]{36}$/.test(a.id)
+      && typeof a.name === "string" && typeof a.number === "string" && /^\d{1,24}$/.test(a.number)) : [];
+  }
+  function choice() {
+    try { return sessionStorage.getItem(tabKey) ?? read(bookKey, {}).last; }
+    catch { return read(bookKey, {}).last; }
+  }
+  let accounts = readBook();
+  const selectedId = choice();
+  let account = accounts.find(a => a.id === selectedId);
+  try { sessionStorage.setItem(tabKey, account?.id || ""); } catch {}
+  let key = claimKey(account?.id), visitKey = openKey(account?.id);
+  let saved = load(key), opened = load(visitKey);
+  const masked = a => "尾號 " + a.number.slice(-4);
+  const accountLabel = a => a ? a.name + " · " + masked(a) : "訪客";
+  function activate(next, persist = true) {
+    account = next;
+    key = claimKey(next?.id);
+    visitKey = openKey(next?.id);
+    saved = load(key);
+    opened = load(visitKey);
+    const last = next?.id || "";
+    // Keep a tab on its own account when another tab switches profiles.
+    try { sessionStorage.setItem(tabKey, last); } catch {}
+    if (persist) write(bookKey, {items: accounts, last});
+    current = "verified";
+    query = "";
+    limit = 6;
+    editor = null;
+    note.textContent = "";
+  }
+  function switchTo(id, code) {
+    accounts = readBook();
+    const next = accounts.find(a => a.id === id);
+    activate(next);
+    root.dataset.selected = code || "";
+    if (id && !next) note.textContent = "該帳號已移除，已切回訪客。";
+    refresh();
+  }
   const make = (tag, text, cls = "") => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -68,18 +123,29 @@ export default function ({ parentElement, data, setTriggerValue }) {
       }
     } else saved.add(row.code);
     save(key, saved);
-    note.textContent = row.code + (undo ? " 已取消標記。" : " 已標記，可在「已領」復原。");
+    note.textContent = (account ? account.name + " · " : "") + row.code + (undo ? " 已取消標記。" : " 已標記，可在「已領」復原。");
     draw();
   }
   const labels = { verified: "優先兌換", check: "待核對", done: "已領", archive: "舊碼" };
   let current = root.dataset.view || "verified";
-  let query = "", limit = 6;
+  let query = "", limit = 6, editor = null;
   // No message listeners, login fields or proxy. Only a live, reviewed public
-  // code can address the fixed official store. The form owns all player data.
-  function eligible(row) {
-    return bucket(row) === "verified" && row.verified && !row.ingame && row.end > now()
+  // code can address the fixed official store. Never add a player ID to a URL.
+  function publicCode(row) {
+    return row.group === "verified" && !isExpired(row) && row.verified && !row.ingame && row.end > now()
       && /^[a-zA-Z0-9_-]{3,48}$/.test(row.code)
       && row.url === "https://store.habby.com/game/3?page=giftcode&giftcode=" + row.code;
+  }
+  function eligible(row) {
+    return publicCode(row) && !saved.has(row.code);
+  }
+  function nextAccount() {
+    for (const other of accounts) {
+      if (account?.id === other.id) continue;
+      const marks = load(claimKey(other.id));
+      const row = data.rows.find(r => publicCode(r) && !marks.has(r.code));
+      if (row) return { other, row };
+    }
   }
   function pending() {
     return data.rows.filter(eligible);
@@ -90,16 +156,26 @@ export default function ({ parentElement, data, setTriggerValue }) {
   }
   function home() {
     root.replaceChildren();
-    const first = pending()[0];
+    const pendingRow = pending()[0];
+    const alternative = !pendingRow && nextAccount();
+    const first = pendingRow || alternative?.row;
     if (!first) {
       root.append(make("div", pendingClaimMessage(), "settled"));
       return;
     }
     const strip = make("div", "", "priority");
     const summary = make("div", "", "summary");
-    const status = opened.has(first.code) ? "已開啟，待確認" : "官方已核對";
+    const status = alternative ? alternative.other.name + " 待領" :
+      account ? account.name + (opened.has(first.code) ? " 待確認" : " 待領") :
+      opened.has(first.code) ? "已開啟，待確認" : "官方已核對";
     summary.append(make("strong", first.code), make("div", status + " · " + first.note.slice(5), "date"));
-    strip.append(summary, button("立即兌換", () => {
+    strip.append(summary, button(alternative ? "換帳號領" : "立即兌換", () => {
+      if (alternative) {
+        accounts = readBook();
+        const next = accounts.find(a => a.id === alternative.other.id);
+        if (!next) return refresh();
+        activate(next);
+      }
       if (!eligible(first)) return refresh();
       setTriggerValue("redeem", true);
     }, "go"));
@@ -108,6 +184,160 @@ export default function ({ parentElement, data, setTriggerValue }) {
   function pendingClaimMessage() {
     return data.rows.some(r => saved.has(r.code) && !isExpired(r))
       ? "目前推薦的序號都已標記為已領" : "目前沒有已核對且仍在期限內的序號";
+  }
+  function manage(mode) {
+    editor = mode;
+    note.textContent = "";
+    draw();
+  }
+  function accountForm() {
+    const editing = editor === "edit";
+    const target = editing ? account : null;
+    const box = make("div", "", "account-editor");
+    const head = make("div", "", "editor-head");
+    head.append(make("strong", editing ? "編輯帳號" : "新增帳號"),
+      button("取消", () => manage(null), "quiet"));
+    const fields = make("div", "", "account-fields");
+    function field(label, value, placeholder, length) {
+      const group = make("label", label);
+      const input = make("input");
+      input.type = "text";
+      input.autocomplete = "off";
+      input.maxLength = length;
+      input.placeholder = placeholder;
+      input.value = value;
+      input.setAttribute("aria-label", label);
+      group.append(input);
+      fields.append(group);
+      return input;
+    }
+    const name = field("帳號暱稱", target?.name || "", "例如 主力、分身", 16);
+    const number = field("遊戲編號", target?.number || "", "從遊戲個人資料貼上", 32);
+    number.inputMode = "numeric";
+    const hint = make("p", "暱稱、編號和領取紀錄只存在此瀏覽器。共用裝置請勿儲存。請勿填入密碼或驗證碼。", "reason");
+    const error = make("p", "", "form-error");
+    error.setAttribute("role", "alert");
+    const actions = make("div", "", "editor-actions");
+    const submit = button(editing ? "儲存變更" : "儲存並切換", () => {
+      const alias = name.value.trim();
+      const digits = number.value.normalize("NFKC").replace(/\s/g, "");
+      const latest = readBook();
+      if (!alias) { error.textContent = "請填寫方便辨識的暱稱。"; name.focus(); return; }
+      if (!/^\d{1,24}$/.test(digits)) {
+        error.textContent = "遊戲編號只填數字，請再核對一次。";
+        number.focus(); return;
+      }
+      const duplicate = latest.find(a => a.id !== target?.id && a.number === digits);
+      if (duplicate) { error.textContent = "這組編號已存在「" + duplicate.name + "」，請直接切換。"; return; }
+      if (target && !latest.some(a => a.id === target.id && a.number === target.number && a.name === target.name)) {
+        error.textContent = "這組帳號已在其他分頁變更，請取消後重新選擇。"; return;
+      }
+      const entry = {id: target?.id || crypto.randomUUID(), name: alias, number: digits};
+      accounts = target ? latest.map(a => a.id === entry.id ? entry : a) : [...latest, entry];
+      activate(entry);
+      refresh();
+    }, "go");
+    actions.append(submit);
+    box.append(head, fields, hint);
+    if (editing) {
+      box.append(make("p", "修正編號會保留此帳號的領取紀錄。要記錄另一組帳號，請使用「新增帳號」。", "reason"));
+      actions.prepend(button("移除帳號", () => {
+        const confirm = make("div", "", "delete-check");
+        confirm.append(make("b", "移除「" + accountLabel(target) + "」？"),
+          make("p", "這會清除此瀏覽器內這組帳號的領取紀錄，不影響遊戲帳號。"));
+        const buttons = make("div", "", "editor-actions");
+        buttons.append(button("保留帳號", () => manage("edit"), "quiet"),
+          button("確認移除", () => {
+            accounts = readBook().filter(a => a.id !== target.id);
+            write(claimKey(target.id), null);
+            write(openKey(target.id), null);
+            activate(accounts[0]);
+            refresh();
+          }, "remove"));
+        confirm.append(buttons);
+        box.replaceChildren(confirm);
+      }, "remove"));
+    } else if (load(claimKey()).size) {
+      box.append(make("p", "原先未指定帳號的領取紀錄保留在「訪客」。", "reason"));
+    }
+    box.append(error, actions);
+    root.replaceChildren(box);
+    name.focus();
+  }
+  function accountBar() {
+    const bar = make("div", "", "account-bar");
+    const label = make("div", "", "account-label");
+    const badge = make("span", account ? Array.from(account.name)[0] : "訪", "account-badge");
+    badge.setAttribute("aria-hidden", "true");
+    label.append(badge);
+    if (accounts.length) {
+      const select = make("select");
+      select.setAttribute("aria-label", "切換兌換帳號");
+      for (const item of [...accounts, null]) {
+        const option = make("option", accountLabel(item));
+        option.value = item?.id || "";
+        option.selected = option.value === (account?.id || "");
+        select.append(option);
+      }
+      select.addEventListener("change", () => switchTo(select.value, root.dataset.selected));
+      label.append(select);
+    } else {
+      const intro = make("div", "", "account-copy");
+      intro.append(make("b", "我的帳號"), make("span", "分開記錄每組帳號的領取進度"));
+      label.append(intro);
+    }
+    bar.append(label);
+    if (account) bar.append(button("編輯", () => manage("edit"), "quiet"));
+    bar.append(button("新增帳號", () => manage("new"), "add-account"));
+    return bar;
+  }
+  function accountProgress(row) {
+    const area = make("div", "", "progress-area");
+    const people = accounts.map(person => ({
+      person, done: load(claimKey(person.id)).has(row.code)
+    }));
+    const count = people.filter(item => item.done).length;
+    const title = make("div", "", "progress-title");
+    title.append(make("b", "這組序號的領取進度"), make("span", count + " / " + accounts.length + " 已領"));
+    const choices = make("div", "", "account-choices");
+    for (const {person, done} of people) {
+      const active = person.id === account?.id;
+      const pick = button("", () => {
+        if (active) return;
+        switchTo(person.id, row.code);
+      }, "account-pick" + (done ? " collected" : ""));
+      pick.setAttribute("aria-pressed", String(active));
+      const status = done ? "已領" : "待領";
+      pick.setAttribute("aria-label", accountLabel(person) + " " + status);
+      pick.append(make("b", person.name), make("span", status));
+      choices.append(pick);
+    }
+    area.append(title, choices);
+    return area;
+  }
+  function playerShortcut(person) {
+    const strip = make("div", "", "player-shortcut");
+    const caption = make("div", "", "account-copy");
+    const value = make("span", masked(person));
+    caption.append(make("b", person.name), value);
+    let reset;
+    async function copyNumber() {
+      clearTimeout(reset);
+      value.textContent = masked(person);
+      try {
+        await navigator.clipboard.writeText(person.number);
+        copy.textContent = "已複製";
+        reset = setTimeout(() => { copy.textContent = "複製編號"; }, 2500);
+      } catch {
+        value.textContent = person.number;
+        copy.textContent = "請長按編號複製";
+        reset = setTimeout(() => { value.textContent = masked(person); copy.textContent = "複製編號"; }, 15000);
+      }
+    }
+    const copy = button("複製編號", copyNumber, "copy-number");
+    copy.setAttribute("aria-live", "polite");
+    strip.append(caption, copy);
+    return {strip, copyNumber};
   }
   function card(row) {
     const expired = isExpired(row);
@@ -171,11 +401,19 @@ export default function ({ parentElement, data, setTriggerValue }) {
       chooser.append(select);
       details.prepend(chooser);
     }
+    if (accounts.length > 1) details.append(accountProgress(selected));
+    const panel = make("section", "", "official");
+    const shortcut = account && playerShortcut(account);
+    const jump = button(account ? "複製編號並前往表單" : "前往官方表單", () => {
+      if (!eligible(selected)) return refresh();
+      shortcut?.copyNumber();
+      panel.scrollIntoView({block: "start", behavior: "instant"});
+    }, "jump");
     const help = make("div", "", "form-help");
     help.append(make("b", "序號已帶入官方表單"),
-      make("p", "填入遊戲編號和圖片驗證碼，按「提交」。資料只送到官方商城。"));
-    details.append(help);
-    const panel = make("section", "", "official");
+      make("p", account ? "按「複製編號」貼到官方表單，核對編號並填寫圖片驗證碼，再按「提交」。" :
+        "填入遊戲編號和圖片驗證碼，按「提交」。資料只送到官方商城。"));
+    details.append(jump, help);
     const head = make("div", "", "official-head");
     const direct = link(selected.url, "另開官方頁", "fallback");
     direct.addEventListener("click", e => {
@@ -191,13 +429,16 @@ export default function ({ parentElement, data, setTriggerValue }) {
     // entire viewport so that the input fields and submit button stay usable.
     const viewport = make("div", "", "official-viewport");
     viewport.append(frame);
-    panel.append(head, viewport);
+    panel.append(head);
+    if (shortcut) panel.append(shortcut.strip);
+    panel.append(viewport);
     const complete = make("div", "", "confirm");
     const action = button("標記已領", () => {
       if (eligible(selected)) toggle(selected);
       else refresh();
     }, "mark");
-    complete.append(make("span", rows.length > 1 ? "確認成功後標記，再換下一組" : "官方顯示成功後再標記", "reason"), action);
+    complete.append(make("span", account ? "官方顯示成功後，記在「" + account.name + "」" :
+      rows.length > 1 ? "確認成功後標記，再換下一組" : "官方顯示成功後再標記", "reason"), action);
     layout.append(details, panel, complete);
     root.append(layout);
     function fitForm() {
@@ -217,19 +458,24 @@ export default function ({ parentElement, data, setTriggerValue }) {
       frame.src = selected.url;
     }, "fallback");
     head.insertBefore(reopen, direct);
-    if (!root.dataset.positioned) {
-      root.dataset.positioned = "true";
-      requestAnimationFrame(() => {
-        if (layout.isConnected && layout.getBoundingClientRect().bottom > window.innerHeight) {
-          layout.scrollIntoView({ block: "start", behavior: "instant" });
-        }
-      });
-    }
     rememberOpen(selected);
+  }
+  function finished(row) {
+    const next = nextAccount();
+    const box = make("div", "", "finished");
+    const heading = make("div", "", "finish-head");
+    heading.append(make("b", next ? accountLabel(account) + " 已標記所有推薦序號" :
+      "所有已儲存帳號都已標記領取。"));
+    if (next) heading.append(button("切換到「" + next.other.name + "」",
+      () => switchTo(next.other.id, next.row.code), "go"));
+    const relevant = next?.row || row;
+    box.append(heading, make("strong", relevant.code), accountProgress(relevant));
+    return box;
   }
   function draw() {
     resizeForm?.disconnect();
     if (data.brief) return home();
+    if (editor) return accountForm();
     root.dataset.view = current;
     const tabs = make("div", "", "tabs");
     for (const [id, label] of Object.entries(labels)) {
@@ -255,13 +501,17 @@ export default function ({ parentElement, data, setTriggerValue }) {
     const list = data.rows.filter(row => bucket(row) === current && !eligible(row));
 
     const grid = make("div", "", "list");
-    root.replaceChildren(tabs, note);
+    root.replaceChildren(accountBar(), tabs, note);
+    if (!durable) root.append(make("p", "此瀏覽器限制儲存，重新整理後可能遺失帳號與領取紀錄。", "hint"));
     const active = current === "verified" ? pending() : [];
+    const marked = current === "verified" && accounts.length &&
+      (data.rows.find(row => row.code === root.dataset.selected && publicCode(row) && saved.has(row.code))
+        || data.rows.find(row => publicCode(row) && saved.has(row.code)));
     if (active.length) redeem(active);
-    if (!list.length && !active.length) root.append(make("p", messages[current], "hint"));
+    if (!list.length && !active.length && marked) root.append(finished(marked));
+    else if (!list.length && !active.length) root.append(make("p", messages[current], "hint"));
     else if (current === "archive") root.append(make("p", "含已截止及公布超過 30 天、期限不明的序號。已截止的碼不提供兌換。", "hint"));
     else if (current === "check") root.append(make("p", "社群整理或轉載，仍待核對。期限與剩餘名額以官方回覆為準。", "hint"));
-    if (!durable) root.append(make("p", "瀏覽器限制儲存，重新整理後標記可能消失。", "hint"));
     if (!list.length) return;
     const more = button("顯示更多", () => { limit += 6; updateGrid(); }, "more");
     function updateGrid() {
@@ -287,7 +537,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
   let timer, nextCheck = Infinity, expiry = Infinity;
   function tick() {
     // A calendar-day label change must not erase a partially completed form.
-    if (now() >= expiry) return refresh();
+    if (now() >= expiry && !editor) return refresh();
     const selected = pending().find(row => row.code === root.dataset.selected);
     const badge = root.querySelector(".countdown");
     if (selected && badge) badge.textContent = deadline(selected);
@@ -305,10 +555,32 @@ export default function ({ parentElement, data, setTriggerValue }) {
     schedule();
   }
   function sync(event) {
-    if (event.key !== key && event.key !== visitKey && event.key !== null) return;
+    const bookChanged = event.key === bookKey || event.key === null;
+    const marksChanged = event.key?.startsWith(claimKey() + ".");
+    if (!bookChanged && !marksChanged && event.key !== key && event.key !== visitKey) return;
     if (event.key === visitKey && !data.brief) return;
+    if (bookChanged) {
+      accounts = readBook();
+      const updated = accounts.find(item => item.id === account?.id);
+      if (updated?.number !== account?.number || updated?.name !== account?.name || event.key === null) {
+        activate(updated, false);
+        note.textContent = "其他分頁已變更帳號，請再次核對目前的編號。";
+        return refresh();
+      }
+    }
     saved = load(key);
     opened = load(visitKey);
+    if (editor) return;
+    // Keep the current official form and any partially typed fields intact.
+    if (!data.brief && event.key !== key && root.querySelector(".official")) {
+      root.querySelector(".account-bar")?.replaceWith(accountBar());
+      const row = pending().find(r => r.code === root.dataset.selected);
+      const area = root.querySelector(".progress-area");
+      if (accounts.length < 2) area?.remove();
+      else if (row && area) area.replaceWith(accountProgress(row));
+      else if (row) root.querySelector(".form-help")?.before(accountProgress(row));
+      return;
+    }
     refresh();
   }
   function resume() {
