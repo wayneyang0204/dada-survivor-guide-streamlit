@@ -21,6 +21,12 @@ def open_redemption():
     open_guide("gift-codes")
 
 
+def panel_source(brief=False):
+    # Components v2 loads a single ES module. Keep the QR codec off the homepage.
+    names = ["gift_panel.js"] if brief else ["vendor/qr.mjs", "gift_transfer.mjs", "gift_panel.js"]
+    return "\n".join((ASSETS / name).read_text(encoding="utf8") for name in names)
+
+
 def render_list(rows, now, *, brief=False):
     if hasattr(st.components, "v2"):
         gift_panel = st.components.v2.component(
@@ -28,13 +34,13 @@ def render_list(rows, now, *, brief=False):
             html='<section class="gifts" aria-label="優先兌換"></section>' if brief else
                  '<section class="gifts" aria-label="兌換碼清單"></section>',
             css=(ASSETS / "gift_panel.css").read_text(encoding="utf8"),
-            js=(ASSETS / "gift_panel.js").read_text(encoding="utf8"),
+            js=panel_source(brief),
         )
         gift_panel(data={"rows": rows, "now": int(now.timestamp() * 1000), "brief": brief},
                    key="priority_gift" if brief else "public_gifts",
                    **({"on_redeem_change": open_redemption} if brief else {}))
         if not brief:
-            st.caption("帳號與領取紀錄只存在此瀏覽器。未指定帳號的舊紀錄保留在「訪客」。實際發放以官方回覆為準。")
+            st.caption("帳號與已領紀錄保存在此瀏覽器。換裝置請用「手機接續」，訪客紀錄不會轉移。實際發放以官方回覆為準。")
     elif brief:
         if rows:
             st.button("立即兌換 · " + rows[0]["code"], on_click=open_redemption)
@@ -80,6 +86,7 @@ def render_codes():
         st.write("每週一上午 9 點查核公開來源。已知期限一到就會移入舊碼，短期或限量序號可能來不及收錄。")
         st.write("別說筆記的無課攻略列出收錄日期和序號，沒有逐碼標註原始公告。即使多個網站列出相同序號，也要核對官方公告和期限才會推薦。")
         st.write("「新增帳號」只在此瀏覽器儲存暱稱與遊戲編號，不會上傳到攻略站。共用裝置請使用訪客。清除網站資料會一併刪除這些紀錄。")
+        st.write("「手機接續」可傳出所有已儲存帳號的暱稱、遊戲編號與已領紀錄。開站條碼只含網址。請把移轉碼、加密檔和解鎖碼分開保管。兩台裝置之後的變更不會自動同步。")
         st.write("每週核實的新碼會在開啟頁面時配對已存帳號。按「連續兌換」會依截止時間排好待領項目，略過的項目仍保留待領。只有按下確認才記錄已領。")
         st.write("切換帳號後，請重新複製並核對官方表單內的編號。圖片驗證碼只填在官方表單。網站無法確認是否入帳，請在官方顯示成功後再按「標記已領」。")
         st.write("只收錄公開碼。官方期限優先，限量碼可能提前換完。圖片、專屬社群與個人信件中的序號可能無法自動收錄。")

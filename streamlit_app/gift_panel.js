@@ -1,4 +1,4 @@
-// All player choices stay in this browser. Opening the store never counts as a claim.
+// No account fields are sent to Streamlit. A transfer requires a local export and confirmation.
 export default function ({ parentElement, data, setTriggerValue }) {
   const root = parentElement.querySelector(".gifts");
   let resizeForm;
@@ -311,6 +311,27 @@ export default function ({ parentElement, data, setTriggerValue }) {
     note.textContent = "";
     draw();
   }
+  function transferAccounts() {
+    // gift_ui assembles this module with the local QR library only for the full page.
+    const marks = id => load(claimKey(id));
+    function apply(rows, preview) {
+      if (!durable) throw Error("這個瀏覽器無法保留帳號。請允許網站儲存資料後重試。");
+      const latest = readBook();
+      const plan = planGifts(rows, latest, marks);
+      if (plan.some((item,i) => item.fresh !== preview[i].fresh || item.added !== preview[i].added ||
+          item.person.name !== preview[i].person.name || (!item.fresh && item.person.id !== preview[i].person.id))) {
+        throw Error("本機帳號已在其他分頁變更，請返回重新預覽。");
+      }
+      const selected = latest.find(a => a.id === account?.id);
+      const result = writeGiftPlan(localStorage, plan, latest, bookKey, claimKey, selected?.id);
+      accounts = result.items;
+      activate(accounts.find(a => a.id === result.selected), false);
+      note.textContent = "匯入完成。新增 " + plan.filter(item => item.fresh).length + " 組帳號，補上 " +
+        plan.reduce((total,item) => total + item.added, 0) + " 筆已領紀錄。";
+      refresh();
+    }
+    showGiftTransfer({root, make, button, qr:DadaQR, book:readBook, marks, apply, close:() => manage(null)});
+  }
   function accountForm() {
     const editing = editor === "edit";
     const target = editing ? account : null;
@@ -409,6 +430,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     }
     bar.append(label);
     if (account) bar.append(button("編輯", () => manage("edit"), "quiet"));
+    bar.append(button("手機接續", () => manage("mobile"), "mobile-link"));
     bar.append(button("新增帳號", () => manage("new"), "add-account"));
     return bar;
   }
@@ -612,6 +634,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
   function draw() {
     resizeForm?.disconnect();
     if (data.brief) return home();
+    if (editor === "mobile") return transferAccounts();
     if (editor) return accountForm();
     if (batch) return drawBatch();
     root.dataset.view = current;

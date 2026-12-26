@@ -146,8 +146,18 @@ def test_chat_links_to_gifts_and_keeps_sensitive_input_guard():
     assert "確認已領，繼續" in answer("所有帳號可以批次兌換嗎")["message"]
     assert "連續兌換" in answer("自動兌換")["message"]
     assert "分開記錄" in answer("如何切換帳號？")["message"]
+    assert "接收紀錄" in answer("換手機要怎麼做")["message"]
     assert not answer("新增帳號 0000123456")["context"].get("gifts")
     assert "沒有逐碼" in answer("別說筆記是哪裡找的資料？")["message"]
+
+
+def test_transfer_helpers_only_loaded_on_full_gift_page():
+    from gift_ui import panel_source
+    full = panel_source()
+    brief = panel_source(brief=True)
+    assert "function showGiftTransfer(" in full and "function showGiftTransfer(" not in brief
+    assert "export { DadaQR }" in full and "export { DadaQR }" not in brief
+    assert full.endswith(brief)
 
 
 @pytest.mark.parametrize("route", ["home", "search", "activity", "direct"])

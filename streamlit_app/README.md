@@ -7,6 +7,23 @@ application is not a Cloudflare Worker.
 
 ## Guide website
 
+- 兌換中心的「手機接續」只在瀏覽器內製作及讀取移轉檔。開站條碼指向公開網址。
+  移轉只包含已存帳號的暱稱、編號與手動標記，排除訪客及開啟紀錄。匯入以編號合併，
+  保留接收端的暱稱與既有標記。請勿將移轉內容或解鎖碼加入網址、伺服器紀錄或分析事件。
+  本機測試指令為 `node --test test_gift_panel.mjs test_gift_transfer.mjs`。
+  條碼模組 `vendor/qr.mjs` 由 `qr@0.7.2` 打包，授權見 `vendor/qr.LICENSE.txt`。
+  重新打包時用獨立建置目錄安裝指定版本，在 `entry.js` 寫入以下兩個匯出，
+  以 `esbuild` 產生單檔並一併更新授權。
+
+  ```js
+  export {default as encode} from "qr";
+  export {default as decode} from "qr/decode.js";
+  ```
+
+  ```sh
+  esbuild entry.js --bundle --minify --format=iife --target=es2020 --global-name=DadaQR --banner:js='/*! qr 0.7.2 | Paul Miller | MIT, see qr.LICENSE.txt */' --footer:js='export { DadaQR };' --outfile=qr.mjs
+  ```
+
 - 2026-12-13: Search recognizes upgrade questions, current-event requests, and
   individual drone/lightning energy readings. A search scenario never writes
   a profile. Article links jump to matching tables, which stack with field
