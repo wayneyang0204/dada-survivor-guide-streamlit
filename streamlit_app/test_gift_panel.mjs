@@ -34,6 +34,103 @@ function mockBrowser() {
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 }
 
+function queueFixture(t) {
+  mockBrowser();
+  const start = Date.parse("2026-12-20T12:00:00+08:00");
+  t.mock.timers.enable({apis: ["setTimeout", "Date"], now: start});
+  const copied = [], memory = new Map(), session = new Map();
+  Object.defineProperty(navigator, "clipboard", {
+    value: {writeText: async value => copied.push(value)}, configurable: true
+  });
+  t.after(() => {delete navigator.clipboard;});
+  const store = map => ({
+    getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k)
+  });
+  globalThis.localStorage = store(memory);
+  globalThis.sessionStorage = store(session);
+  const book = "dada.gift-accounts.v1";
+  const a = {id: crypto.randomUUID(), name: "甲", number: "000001111"};
+  const b = {id: crypto.randomUUID(), name: "乙", number: "000002222"};
+  const marks = person => "dada.public-gifts.v1." + person.id;
+  const claims = person => JSON.parse(memory.get(marks(person)) || "[]");
+  memory.set(book, JSON.stringify({items:[a,b], last:b.id}));
+  const row = (code, duration = 90000) => ({code, end: start + duration, verified:true, group:"verified",
+    note:"", evidence:[], url:"https://store.habby.com/game/3?page=giftcode&giftcode=" + code});
+  const soon = row("Soon", 20000), later = row("Later");
+  const rows = [later, row("Expired", -1), {...row("Community"), verified:false, group:"check"},
+    {...row("GameOnly"), ingame:true}, {...row("WrongHost"), url:"https://example.invalid/"}, soon, soon];
+  const root = new Element("section");
+  const click = s => root.find("button", s).onclick();
+  const mount = (brief = false) => {
+    const close = render({parentElement: {querySelector: () => root}, data: {now: Date.now(), rows, brief},
+      setTriggerValue: () => assert.fail("本機清單不得回傳資料")});
+    t.after(close);
+    return close;
+  };
+  return {memory, book, a, b, copied, claims, marks, soon, later, root, click, mount};
+}
+
+test("每週新碼按期限配對帳號，標記才前進，略過與復原不會算成已領", t => {
+  const {memory, a, b, copied, claims, marks, soon, later, root, click, mount} = queueFixture(t);
+  memory.set(marks(a), JSON.stringify([later.code]));
+  const close = mount();
+  assert.ok(root.find("b", "全帳號待領 3 筆"));
+  assert.deepEqual(copied, []);
+  click("連續兌換");
+  assert.deepEqual(copied, [a.number]);
+  assert.deepEqual(claims(a), [later.code]);
+  assert.equal(root.find("iframe").src, soon.url);
+  assert.equal(root.all().filter(node => node.tag === "iframe").length, 1);
+  const stale = root.find("button", "確認已領，繼續");
+  click("先略過");
+  stale.onclick();
+  assert.deepEqual(claims(a), [later.code]);
+  assert.deepEqual(copied, [a.number, b.number]);
+  assert.equal(root.find("iframe").src, soon.url);
+  click("確認已領，繼續");
+  assert.deepEqual(claims(b), [soon.code]);
+  assert.equal(root.find("iframe").src, later.url);
+  click("復原上一筆");
+  assert.deepEqual(claims(b), []);
+  assert.equal(root.find("iframe").src, soon.url);
+  click("確認已領，繼續");
+  click("確認已領，繼續");
+  assert.deepEqual(claims(b), [soon.code, later.code]);
+  assert.equal(root.find("iframe"), undefined);
+  click("繼續略過的項目");
+  assert.equal(root.find("iframe").src, soon.url);
+  assert.equal(copied.at(-1), a.number);
+  click("返回清單");
+  assert.ok(root.find("b", "全帳號待領 1 筆"));
+  close();
+  mount();
+  click("連續兌換");
+  click("確認已領，繼續");
+  assert.ok(!root.find("iframe"));
+  assert.deepEqual(claims(a), [later.code, soon.code]);
+  assert.equal(root.find("progress").value, 4);
+  click("返回清單");
+  assert.ok(!root.find("button", "連續兌換"));
+});
+
+test("到期與帳號變更不會觸發複製或替其他帳號標記", t => {
+  const {memory, book, a, b, copied, claims, later, root, click, mount} = queueFixture(t);
+  mount();
+  click("連續兌換");
+  const expiredAction = root.find("button", "確認已領，繼續");
+  t.mock.timers.tick(21000);
+  assert.deepEqual(copied, [a.number]);
+  assert.ok(root.querySelector(".batch-reminder"));
+  assert.equal(root.find("iframe").src, later.url);
+  expiredAction.onclick();
+  assert.deepEqual(claims(a), []);
+  memory.set(book, JSON.stringify({items:[b], last:b.id}));
+  click("確認已領，繼續");
+  assert.deepEqual(claims(a), []);
+  assert.deepEqual(claims(b), []);
+  assert.deepEqual(copied, [a.number]);
+});
+
 test("同頁切換、跨日、撤銷已領與到期，僅允許核實的官方預填連結", () => {
   mockBrowser();
   const memory = new Map();

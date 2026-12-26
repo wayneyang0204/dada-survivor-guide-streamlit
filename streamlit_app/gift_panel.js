@@ -128,7 +128,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
   }
   const labels = { verified: "優先兌換", check: "待核對", done: "已領", archive: "舊碼" };
   let current = root.dataset.view || "verified";
-  let query = "", limit = 6, editor = null;
+  let query = "", limit = 6, editor = null, batch = null;
   // No message listeners, login fields or proxy. Only a live, reviewed public
   // code can address the fixed official store. Never add a player ID to a URL.
   function publicCode(row) {
@@ -150,12 +150,127 @@ export default function ({ parentElement, data, setTriggerValue }) {
   function pending() {
     return data.rows.filter(eligible);
   }
+  // Derive the queue from the latest reviewed feed and the local per-account marks.
+  // Never persist a second list of claims, or send a player list to Streamlit.
+  function queue() {
+    const ready = [];
+    const profiles = accounts.map(person => ({person, marks: load(claimKey(person.id))}));
+    const codes = new Set();
+    let marked = 0, skipped = 0;
+    for (const row of data.rows.filter(publicCode).sort((a, b) => a.end - b.end)) {
+      if (codes.has(row.code)) continue;
+      codes.add(row.code);
+      for (const {person, marks} of profiles) {
+        const id = person.id + ":" + row.code;
+        if (marks.has(row.code)) marked++;
+        else if (batch?.skipped.has(id)) skipped++;
+        else ready.push({id, person, row});
+      }
+    }
+    return {ready, marked, skipped, total: codes.size * profiles.length};
+  }
+  function batchEntry() {
+    const entry = make("div", "", "batch-entry");
+    const plan = queue();
+    if (!plan.ready.length || plan.total < 2) return entry;
+    const info = make("div", "", "batch-info");
+    info.append(make("b", "全帳號待領 " + plan.ready.length + " 筆"),
+      make("span", "先領快到期的碼。開始後逐筆複製編號，請自行貼上、驗證並送出。"));
+    entry.append(info, button("連續兌換", () => {
+      accounts = readBook();
+      batch = {original: account?.id, skipped: new Set(), copy: true};
+      refresh();
+    }, "go"));
+    return entry;
+  }
+  function leaveBatch() {
+    const original = batch.original;
+    batch = null;
+    accounts = readBook();
+    activate(accounts.find(a => a.id === original), false);
+    refresh();
+  }
+  function batchHead(plan) {
+    const head = make("div", "", "batch-head");
+    const info = make("div", "", "batch-info");
+    info.setAttribute("role", "status");
+    info.append(make("b", "全帳號連續兌換"),
+      make("span", "待領 " + plan.ready.length + " 筆 · 已標記 " + plan.marked + " 筆" +
+        (plan.skipped ? " · 略過 " + plan.skipped + " 筆" : "")));
+    head.append(info, button("返回清單", leaveBatch, "quiet"));
+    const bar = make("progress");
+    bar.setAttribute("aria-label", "已標記領取進度");
+    bar.max = plan.total || 1;
+    bar.value = plan.marked;
+    head.append(bar);
+    return head;
+  }
+  function advance(item, confirmed) {
+    if (!batch || batch.cursor !== item.id) return;
+    accounts = readBook();
+    const person = accounts.find(p => p.id === item.person.id);
+    if (!person || person.number !== item.person.number || !publicCode(item.row)) {
+      leaveBatch();
+      note.textContent = "帳號或期限已變更，這筆沒有標記。請重新核對。";
+      return;
+    }
+    const marks = load(claimKey(person.id));
+    if (confirmed && !marks.has(item.row.code)) {
+      marks.add(item.row.code);
+      save(claimKey(person.id), marks);
+      batch.last = item;
+    } else if (!confirmed) batch.skipped.add(item.id);
+    batch.cursor = null;
+    batch.copy = true;
+    refresh();
+  }
+  function undoBatch() {
+    const {person, row, id} = batch.last;
+    const marks = load(claimKey(person.id));
+    if (marks.delete(row.code)) save(claimKey(person.id), marks);
+    const visits = load(openKey(person.id));
+    if (visits.delete(row.code)) save(openKey(person.id), visits);
+    batch.last = null;
+    batch.cursor = id;
+    refresh();
+  }
+  function drawBatch() {
+    const plan = queue();
+    const item = plan.ready.find(job => job.id === batch.cursor) || plan.ready[0];
+    const copy = batch.copy;
+    batch.copy = false;
+    root.replaceChildren(batchHead(plan));
+    if (!durable) root.append(make("p", "瀏覽器未能儲存，關閉後可能遺失進度。", "hint"));
+    if (item) {
+      activate(item.person, false);
+      batch.cursor = item.id;
+      redeem([item.row], item, copy);
+    } else {
+      batch.cursor = null;
+      const box = make("div", "", "finished");
+      box.append(make("b", plan.skipped ? "還有 " + plan.skipped + " 筆略過，未標記已領。" :
+        plan.total ? "有效序號都已標記，請以官方發放結果為準。" : "目前沒有可連續兌換的序號。"));
+      if (plan.skipped) box.append(button("繼續略過的項目", () => {
+        batch.skipped.clear();
+        batch.copy = true;
+        refresh();
+      }, "go"));
+      root.append(box);
+    }
+    if (batch.last && accounts.some(a => a.id === batch.last.person.id && a.number === batch.last.person.number)) {
+      const last = make("div", "", "batch-last");
+      last.append(make("span", "上一筆已標記「" + batch.last.person.name + "」 · " + batch.last.row.code),
+        button("復原上一筆", undoBatch, "quiet"));
+      root.append(last);
+    }
+  }
   function rememberOpen(row) {
     opened.add(row.code);
     save(visitKey, opened);
   }
   function home() {
     root.replaceChildren();
+    const plan = queue();
     const pendingRow = pending()[0];
     const alternative = !pendingRow && nextAccount();
     const first = pendingRow || alternative?.row;
@@ -165,11 +280,17 @@ export default function ({ parentElement, data, setTriggerValue }) {
     }
     const strip = make("div", "", "priority");
     const summary = make("div", "", "summary");
-    const status = alternative ? alternative.other.name + " 待領" :
+    const status = plan.ready.length > 1 ? "全帳號待領 " + plan.ready.length + " 筆" :
+      alternative ? alternative.other.name + " 待領" :
       account ? account.name + (opened.has(first.code) ? " 待確認" : " 待領") :
       opened.has(first.code) ? "已開啟，待確認" : "官方已核對";
-    summary.append(make("strong", first.code), make("div", status + " · " + first.note.slice(5), "date"));
-    strip.append(summary, button(alternative ? "換帳號領" : "立即兌換", () => {
+    const shown = plan.ready.length > 1 ? plan.ready[0].row : first;
+    summary.append(make("strong", shown.code), make("div", status + " · " + shown.note.slice(5), "date"));
+    strip.append(summary, button(plan.ready.length > 1 ? "查看待領" : alternative ? "換帳號領" : "立即兌換", () => {
+      if (plan.ready.length > 1) {
+        if (!publicCode(shown)) return refresh();
+        return setTriggerValue("redeem", true);
+      }
       if (alternative) {
         accounts = readBook();
         const next = accounts.find(a => a.id === alternative.other.id);
@@ -377,11 +498,11 @@ export default function ({ parentElement, data, setTriggerValue }) {
     }
     return tile;
   }
-  function redeem(rows) {
+  function redeem(rows, job = null, copyNow = false) {
     const selected = rows.find(row => row.code === root.dataset.selected) || rows[0];
     if (!selected || !eligible(selected)) return;
     root.dataset.selected = selected.code;
-    const layout = make("div", "", "redeem-layout");
+    const layout = make("div", "", job ? "redeem-layout in-batch" : "redeem-layout");
     const details = card(selected);
     if (rows.length > 1) {
       const chooser = make("div", "", "choose-code");
@@ -401,7 +522,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
       chooser.append(select);
       details.prepend(chooser);
     }
-    if (accounts.length > 1) details.append(accountProgress(selected));
+    if (!job && accounts.length > 1) details.append(accountProgress(selected));
     const panel = make("section", "", "official");
     const shortcut = account && playerShortcut(account);
     const jump = button(account ? "複製編號並前往表單" : "前往官方表單", () => {
@@ -410,10 +531,12 @@ export default function ({ parentElement, data, setTriggerValue }) {
       panel.scrollIntoView({block: "start", behavior: "instant"});
     }, "jump");
     const help = make("div", "", "form-help");
-    help.append(make("b", "序號已帶入官方表單"),
-      make("p", account ? "按「複製編號」貼到官方表單，核對編號並填寫圖片驗證碼，再按「提交」。" :
+    help.append(make("b", job ? "本筆帳號 · " + accountLabel(account) : "序號已帶入官方表單"),
+      make("p", job ? "把編號貼到官方表單，核對尾號並完成圖片驗證。提交成功才按已領，接著會複製下一筆編號。" :
+        account ? "按「複製編號」貼到官方表單，核對編號並填寫圖片驗證碼，再按「提交」。" :
         "填入遊戲編號和圖片驗證碼，按「提交」。資料只送到官方商城。"));
-    details.append(jump, help);
+    if (!job) details.append(jump);
+    details.append(help);
     const head = make("div", "", "official-head");
     const direct = link(selected.url, "另開官方頁", "fallback");
     direct.addEventListener("click", e => {
@@ -433,12 +556,18 @@ export default function ({ parentElement, data, setTriggerValue }) {
     if (shortcut) panel.append(shortcut.strip);
     panel.append(viewport);
     const complete = make("div", "", "confirm");
-    const action = button("標記已領", () => {
-      if (eligible(selected)) toggle(selected);
-      else refresh();
-    }, "mark");
-    complete.append(make("span", account ? "官方顯示成功後，記在「" + account.name + "」" :
-      rows.length > 1 ? "確認成功後標記，再換下一組" : "官方顯示成功後再標記", "reason"), action);
+    if (job) {
+      complete.append(make("span", "請確認「" + account.name + "」" + masked(account) + " 已兌換成功", "reason"),
+        button("先略過", () => advance(job, false), "quiet"),
+        button("確認已領，繼續", () => advance(job, true), "mark"));
+    } else {
+      const action = button("標記已領", () => {
+        if (eligible(selected)) toggle(selected);
+        else refresh();
+      }, "mark");
+      complete.append(make("span", account ? "官方顯示成功後，記在「" + account.name + "」" :
+        rows.length > 1 ? "確認成功後標記，再換下一組" : "官方顯示成功後再標記", "reason"), action);
+    }
     layout.append(details, panel, complete);
     root.append(layout);
     function fitForm() {
@@ -459,6 +588,14 @@ export default function ({ parentElement, data, setTriggerValue }) {
     }, "fallback");
     head.insertBefore(reopen, direct);
     rememberOpen(selected);
+    if (job && copyNow) {
+      shortcut.copyNumber();
+      panel.scrollIntoView({block: "start", behavior: "instant"});
+    } else if (job) {
+      const hint = make("p", "表單已更新，請重新複製並核對本筆編號。", "batch-reminder");
+      hint.setAttribute("role", "status");
+      panel.insertBefore(hint, shortcut.strip);
+    }
   }
   function finished(row) {
     const next = nextAccount();
@@ -476,6 +613,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     resizeForm?.disconnect();
     if (data.brief) return home();
     if (editor) return accountForm();
+    if (batch) return drawBatch();
     root.dataset.view = current;
     const tabs = make("div", "", "tabs");
     for (const [id, label] of Object.entries(labels)) {
@@ -502,6 +640,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
 
     const grid = make("div", "", "list");
     root.replaceChildren(accountBar(), tabs, note);
+    if (current === "verified") root.append(batchEntry());
     if (!durable) root.append(make("p", "此瀏覽器限制儲存，重新整理後可能遺失帳號與領取紀錄。", "hint"));
     const active = current === "verified" ? pending() : [];
     const marked = current === "verified" && accounts.length &&
@@ -563,6 +702,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
       accounts = readBook();
       const updated = accounts.find(item => item.id === account?.id);
       if (updated?.number !== account?.number || updated?.name !== account?.name || event.key === null) {
+        batch = null;
         activate(updated, false);
         note.textContent = "其他分頁已變更帳號，請再次核對目前的編號。";
         return refresh();
@@ -573,6 +713,11 @@ export default function ({ parentElement, data, setTriggerValue }) {
     if (editor) return;
     // Keep the current official form and any partially typed fields intact.
     if (!data.brief && event.key !== key && root.querySelector(".official")) {
+      if (batch) {
+        root.querySelector(".batch-head")?.replaceWith(batchHead(queue()));
+        return;
+      }
+      root.querySelector(".batch-entry")?.replaceWith(batchEntry());
       root.querySelector(".account-bar")?.replaceWith(accountBar());
       const row = pending().find(r => r.code === root.dataset.selected);
       const area = root.querySelector(".progress-area");

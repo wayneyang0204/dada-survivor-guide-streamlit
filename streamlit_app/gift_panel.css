@@ -205,3 +205,43 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
  .tabs{grid-template-columns:1.45fr 1.1fr .9fr .9fr;gap:1px;padding:3px}
  .tabs button{font-size:.77rem}
 }
+.batch-entry,.batch-head,.batch-last{display:flex;align-items:center;justify-content:space-between;gap:8px 14px}
+.batch-entry,.batch-head{
+ padding:12px 16px;margin-bottom:10px;border-radius:15px;background:#104b41;color:#fff;
+ background-image:linear-gradient(105deg,#0c5147,#153f39)
+}
+.batch-entry:empty{display:none}
+.batch-info{display:grid;gap:2px;min-width:0}
+.batch-info span{font-size:.86rem;color:#dbf1e8;line-height:1.5;font-variant-numeric:tabular-nums}
+.batch-entry .go{flex:none;color:#163d35;background:#ffe3a4;white-space:nowrap}
+.batch-entry .go:hover{background:#fff0cc}
+.batch-head{flex-wrap:wrap}
+.batch-head .quiet{border:1px solid #9abeb2}
+.batch-head .quiet:hover{background:#ffffff1a}
+.batch-head progress{width:100%;height:5px;appearance:none;background:#ffffff36;border:none;border-radius:5px;overflow:hidden}
+.batch-head progress::-webkit-progress-bar{background:transparent}
+.batch-head progress::-webkit-progress-value{background:#ffda86}
+.batch-head progress::-moz-progress-bar{background:#ffda86}
+.batch-last{margin-top:10px;color:#406156;font-size:.88rem;padding:0 8px;overflow-wrap:anywhere}
+.batch-reminder{padding:8px 12px;background:#fff1cd;color:#73400f;font-size:.875rem}
+.in-batch .confirm{display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.in-batch .confirm .reason{grid-column:1/-1}
+.in-batch .form-help{overflow-wrap:anywhere}
+.in-batch .official{scroll-margin-top:72px}
+@container(min-width:741px){
+ .batch-head{padding-block:6px;row-gap:3px}
+ .batch-head .batch-info{display:flex;align-items:baseline;gap:16px}
+ .in-batch .official-head{min-height:40px}
+ .in-batch .official-head .fallback{min-height:40px}
+ .in-batch .player-shortcut{padding-block:6px}
+}
+@container(max-width:740px){
+ .batch-entry,.batch-head{padding:10px 12px;gap:7px}
+ .batch-info b{font-size:.96rem}
+ .batch-info span{font-size:.8rem}
+ .batch-last{padding:0;gap:6px}
+ .batch-last .quiet,.batch-head .quiet{font-size:.84rem;padding-inline:8px}
+ .in-batch .confirm{padding:9px 12px}
+ .in-batch .confirm .reason{font-size:.83rem}
+ .in-batch .official{scroll-margin-top:12px}
+}

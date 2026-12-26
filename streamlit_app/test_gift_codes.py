@@ -143,6 +143,8 @@ def test_chat_links_to_gifts_and_keeps_sensitive_input_guard():
     assert answer("所有的兌換碼可以自動抓取並幫我兌換嗎")["context"]["gifts"]
     assert not answer("兌換碼的驗證碼是什麼")["context"].get("gifts")
     assert "無法代為驗證" in answer("自動兌換")["message"]
+    assert "確認已領，繼續" in answer("所有帳號可以批次兌換嗎")["message"]
+    assert "連續兌換" in answer("自動兌換")["message"]
     assert "分開記錄" in answer("如何切換帳號？")["message"]
     assert not answer("新增帳號 0000123456")["context"].get("gifts")
     assert "沒有逐碼" in answer("別說筆記是哪裡找的資料？")["message"]

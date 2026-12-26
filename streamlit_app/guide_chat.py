@@ -50,9 +50,11 @@ def answer(text, context=None, profile=None, now=None):
         return reply("請只輸入遊戲名稱、等級或材料數量，別貼帳密、驗證碼或連結。")
     if "別說筆記" in q and any(t in q for t in ("哪裡", "來源", "禮包", "兌換碼", "序號")):
         return reply("別說筆記的無課攻略有列日期、序號和兌換入口，沒有逐碼註明原始公告。清單裡的「查看來源」可對照官方與社群紀錄。", gifts=True)
+    if any(t in q for t in ("連續兌換", "全部兌換", "自動兌換", "批次兌換", "所有帳號兌換")):
+        return reply("在「兌換碼」按「連續兌換」，網站會先排快到期的碼，略過各帳號已標記的項目。貼上編號、完成官方驗證並提交，成功後按「確認已領，繼續」，就會切換並複製下一筆編號。本站無法代為驗證或查詢入帳。", gifts=True)
     if any(t in q for t in ("多帳號", "新增帳號", "切換帳號", "移除帳號", "分身兌換")):
         return reply("在「兌換碼」按「新增帳號」，填暱稱和遊戲編號。點上方選單切換，或按「編輯」移除。每組帳號分開記錄已領序號，只存在目前的瀏覽器。請勿把編號貼在對話裡。", gifts=True)
-    if guide_ui.asks_for_codes(q) or "自動兌換" in q:
+    if guide_ui.asks_for_codes(q):
         return reply("點首頁的「領兌換碼」，已核對的序號會帶入同頁的官方表單。選好帳號後按「複製編號」，貼入表單並填寫圖片驗證碼。成功再按「標記已領」。本站無法代為驗證或確認入帳。", gifts=True)
     from battle_plan import matching_tactics, LABELS, personal_detail
     if matches := matching_tactics(q):
