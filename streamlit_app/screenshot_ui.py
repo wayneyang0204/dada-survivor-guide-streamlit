@@ -30,8 +30,8 @@ def start_scan():
     st.session_state["scan_mode"] = mode
 
 
-def launch():
-    st.button("上傳截圖配裝", icon=":material/add_photo_alternate:", key="launch_scan",
+def launch(*, compact=False):
+    st.button("截圖配裝" if compact else "上傳截圖配裝", icon=":material/add_photo_alternate:", key="launch_scan",
               on_click=start_scan, width="stretch")
 
 

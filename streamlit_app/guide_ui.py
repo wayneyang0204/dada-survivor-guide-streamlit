@@ -439,14 +439,16 @@ def render_home(legacy: list[dict]) -> None:
     if category == "全部":
         from battle_plan import render_tactics
         from screenshot_ui import launch
-        from gift_ui import render_priority
+        from gift_ui import open_handoff, render_priority
         with st.container(key="field_actions"):
             with st.container(key="scan_and_gifts"):
-                scan, gifts = st.columns(2, gap="small")
+                scan, gifts, mobile = st.columns(3, gap="small")
                 with scan:
-                    launch()
+                    launch(compact=True)
                 with gifts:
                     gift_button()
+                mobile.button("手機接續", icon=":material/qr_code_scanner:", key="launch_handoff",
+                              on_click=open_handoff, width="stretch")
             render_priority()
         with st.container(key="mission_layout"):
             play, tools = st.columns([1.35, 1], gap="small")

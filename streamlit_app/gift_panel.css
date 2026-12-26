@@ -265,7 +265,24 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
 .handoff-picture .unlock{font-size:clamp(1.2rem,3.2cqw,1.7rem);letter-spacing:.09em;color:#0e564b;font-variant-numeric:tabular-nums}
 .handoff .receive{max-width:545px}
 .handoff-files{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.handoff input[type=password]{min-height:48px;width:100%;min-width:0;border:1px solid #abcaba;border-radius:10px;padding:8px 12px;font:inherit;color:inherit}
+.handoff-kicker{font-size:.85rem;font-weight:700;color:#185e4f}
+.handoff-progress{display:flex;justify-content:space-between;list-style:none;margin:0 0 6px;padding:0 0 16px;border-bottom:1px solid #dce8e1}
+.handoff-progress li{display:flex;align-items:center;gap:6px;color:#647870}
+.handoff-progress li span{display:grid;place-items:center;border-radius:50%;width:27px;height:27px;background:#ecf1ee;font-size:.85rem;font-weight:700}
+.handoff-steps .handoff-progress b{font-size:.91rem}
+.handoff-progress li[aria-current]{color:#0d574b}
+.handoff-progress li[aria-current] span{background:#0c554b;color:#fff}
+.handoff-progress li.passed span{background:#d9f2e5;color:#145b44}
+.handoff-files .camera{grid-column:1/-1;min-height:52px}
+.handoff-pin,.handoff-meta{display:flex;align-items:center;gap:6px;justify-content:space-between;min-width:0}
+.handoff-pin{padding:3px;border:1px solid #94b8aa;border-radius:12px}
+.handoff-pin:focus-within{border-color:#146858;box-shadow:0 0 0 3px #267b6425}
+.handoff-pin input{min-height:46px;min-width:0;flex:1;border:0;background:transparent;padding-inline:9px;font:inherit;font-size:1.12rem;letter-spacing:.09em;color:inherit;font-variant-numeric:tabular-nums}
+.handoff-pin input::placeholder{color:#5c726a;font-size:1rem;letter-spacing:normal}
+.handoff .handoff-pin input:focus-visible{outline:none}
+.handoff-steps,.handoff-steps.receive{grid-template-columns:minmax(0,1fr)}
+.handoff-steps .form-error:empty{display:none}
+.handoff-meta span{font-variant-numeric:tabular-nums}
 .handoff input:focus-visible{outline:3px solid #c77913;outline-offset:2px}
 .handoff .go:disabled{opacity:.65;cursor:progress}
 .handoff-review{display:grid;max-height:285px;overflow:auto;background:#f0f8f3;border-radius:12px}
@@ -282,6 +299,15 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
  .handoff-view>.handoff-qr{max-width:198px}
  .handoff-tabs button{font-size:.84rem;padding-inline:2px}
  .handoff-files{gap:7px}
+}
+@container(max-width:360px){
+ .handoff{gap:12px}
+ .handoff-progress li{gap:4px}
+ .handoff-progress li span{width:23px;height:23px;font-size:.78rem}
+ .handoff-steps .handoff-progress b{font-size:.82rem}
+ .handoff-pin input{letter-spacing:.025em;font-size:1rem}
+ .handoff .editor-head strong{font-size:1.07rem}
+ .handoff .editor-head .quiet{font-size:.84rem;padding-inline:5px}
 }
 @container(max-width:520px){
  .account-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}

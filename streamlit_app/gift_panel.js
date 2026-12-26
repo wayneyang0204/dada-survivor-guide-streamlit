@@ -128,7 +128,8 @@ export default function ({ parentElement, data, setTriggerValue }) {
   }
   const labels = { verified: "優先兌換", check: "待核對", done: "已領", archive: "舊碼" };
   let current = root.dataset.view || "verified";
-  let query = "", limit = 6, editor = null, batch = null;
+  let query = "", limit = 6, editor = data.handoff ? "mobile" : null, batch = null;
+  let receiveFirst = data.handoff === "receive";
   // No message listeners, login fields or proxy. Only a live, reviewed public
   // code can address the fixed official store. Never add a player ID to a URL.
   function publicCode(row) {
@@ -139,27 +140,30 @@ export default function ({ parentElement, data, setTriggerValue }) {
   function eligible(row) {
     return publicCode(row) && !saved.has(row.code);
   }
-  function nextAccount() {
-    for (const other of accounts) {
-      if (account?.id === other.id) continue;
-      const marks = load(claimKey(other.id));
-      const row = data.rows.find(r => publicCode(r) && !marks.has(r.code));
-      if (row) return { other, row };
+  function liveCodes() {
+    const byCode = new Map();
+    for (const row of data.rows.filter(publicCode).sort((a, b) => a.end - b.end)) {
+      if (!byCode.has(row.code)) byCode.set(row.code, row);
     }
+    return [...byCode.values()];
+  }
+  function nextAccount(plan = queue()) {
+    const next = plan.ready.find(item => item.person.id !== account?.id);
+    return next && {other:next.person, row:next.row};
   }
   function pending() {
-    return data.rows.filter(eligible);
+    return liveCodes().filter(row => !saved.has(row.code));
   }
   // Derive the queue from the latest reviewed feed and the local per-account marks.
   // Never persist a second list of claims, or send a player list to Streamlit.
-  function queue() {
+  function queue(imports = []) {
     const ready = [];
-    const profiles = accounts.map(person => ({person, marks: load(claimKey(person.id))}));
-    const codes = new Set();
+    const merged = new Map(imports.map(item => [item.person.id, new Set(item.marks)]));
+    const profiles = [...accounts, ...imports.filter(item => item.fresh).map(item => item.person)]
+      .map(person => ({person, marks: merged.get(person.id) || load(claimKey(person.id))}));
+    const codes = liveCodes();
     let marked = 0, skipped = 0;
-    for (const row of data.rows.filter(publicCode).sort((a, b) => a.end - b.end)) {
-      if (codes.has(row.code)) continue;
-      codes.add(row.code);
+    for (const row of codes) {
       for (const {person, marks} of profiles) {
         const id = person.id + ":" + row.code;
         if (marks.has(row.code)) marked++;
@@ -167,7 +171,12 @@ export default function ({ parentElement, data, setTriggerValue }) {
         else ready.push({id, person, row});
       }
     }
-    return {ready, marked, skipped, total: codes.size * profiles.length};
+    return {ready, marked, skipped, total: codes.length * profiles.length};
+  }
+  function startBatch() {
+    accounts = readBook();
+    batch = {original: account?.id, skipped: new Set(), copy: true};
+    refresh();
   }
   function batchEntry() {
     const entry = make("div", "", "batch-entry");
@@ -176,11 +185,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     const info = make("div", "", "batch-info");
     info.append(make("b", "全帳號待領 " + plan.ready.length + " 筆"),
       make("span", "先領快到期的碼。開始後逐筆複製編號，請自行貼上、驗證並送出。"));
-    entry.append(info, button("連續兌換", () => {
-      accounts = readBook();
-      batch = {original: account?.id, skipped: new Set(), copy: true};
-      refresh();
-    }, "go"));
+    entry.append(info, button("連續兌換", startBatch, "go"));
     return entry;
   }
   function leaveBatch() {
@@ -272,7 +277,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     root.replaceChildren();
     const plan = queue();
     const pendingRow = pending()[0];
-    const alternative = !pendingRow && nextAccount();
+    const alternative = !pendingRow && nextAccount(plan);
     const first = pendingRow || alternative?.row;
     if (!first) {
       root.append(make("div", pendingClaimMessage(), "settled"));
@@ -314,7 +319,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
   function transferAccounts() {
     // gift_ui assembles this module with the local QR library only for the full page.
     const marks = id => load(claimKey(id));
-    function apply(rows, preview) {
+    function apply(rows, preview, redeemNow) {
       if (!durable) throw Error("這個瀏覽器無法保留帳號。請允許網站儲存資料後重試。");
       const latest = readBook();
       const plan = planGifts(rows, latest, marks);
@@ -326,11 +331,14 @@ export default function ({ parentElement, data, setTriggerValue }) {
       const result = writeGiftPlan(localStorage, plan, latest, bookKey, claimKey, selected?.id);
       accounts = result.items;
       activate(accounts.find(a => a.id === result.selected), false);
+      if (redeemNow && queue().ready.length) return startBatch();
       note.textContent = "匯入完成。新增 " + plan.filter(item => item.fresh).length + " 組帳號，補上 " +
         plan.reduce((total,item) => total + item.added, 0) + " 筆已領紀錄。";
       refresh();
     }
-    showGiftTransfer({root, make, button, qr:DadaQR, book:readBook, marks, apply, close:() => manage(null)});
+    showGiftTransfer({root, make, button, qr:DadaQR, book:readBook, marks, apply, receiveFirst,
+      pendingCount: plan => queue(plan).ready.length, close:() => manage(null), add:() => manage("new")});
+    receiveFirst = false;
   }
   function accountForm() {
     const editing = editor === "edit";
@@ -640,7 +648,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     root.dataset.view = current;
     const tabs = make("div", "", "tabs");
     for (const [id, label] of Object.entries(labels)) {
-      const count = data.rows.filter(r => bucket(r) === id).length;
+      const count = new Set(data.rows.filter(r => bucket(r) === id).map(row => row.code)).size;
       const tab = button(label + " " + count, () => {
         if (current === id) return;
         current = id;

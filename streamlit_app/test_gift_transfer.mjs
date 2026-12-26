@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DadaQR } from "./vendor/qr.mjs";
-import { giftAddress, sealGifts, openGifts, planGifts, writeGiftPlan } from "./gift_transfer.mjs";
+import { giftAddress, receiveAddress, sealGifts, openGifts, planGifts, writeGiftPlan } from "./gift_transfer.mjs";
 
 const rows = [["測試主力", "0000123456", ["SampleOne","SampleTwo"]], ["測試分身", "0000654321", ["SampleOne"]]];
 const account = {name:"本機暱稱", id:crypto.randomUUID(), number:rows[0][1]};
@@ -23,6 +23,7 @@ function roundTrip(text) {
 
 test("公開開站條碼只含固定網址，加密移轉碼可完整讀回，保留前導零", async () => {
   assert.equal(roundTrip(giftAddress), "https://dada-survivor-guide.streamlit.app/?guide=gift-codes");
+  assert.equal(roundTrip(receiveAddress), giftAddress + "&handoff=receive");
   const {pin,text} = await sealGifts(rows);
   assert.match(pin, /^\d{12}$/);
   assert.ok(!text.includes("0000123456") && !text.includes("測試主力") && !text.includes("SampleOne"));

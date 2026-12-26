@@ -160,6 +160,33 @@ def test_transfer_helpers_only_loaded_on_full_gift_page():
     assert full.endswith(brief)
 
 
+@pytest.mark.parametrize("entry", ["home", "phone"])
+def test_mobile_shortcut_opens_once_and_retains_home_navigation(entry, monkeypatch):
+    import gift_ui
+    monkeypatch.setattr(gift_ui, "recent", lambda: {"checked": NOW, "sources": {}})
+    starts = []
+    original = gift_ui.handoff_start
+    def observe():
+        starts.append(original())
+        return starts[-1]
+    monkeypatch.setattr(gift_ui, "handoff_start", observe)
+    app = AppTest.from_file(APP, default_timeout=15)
+    if entry == "phone":
+        app.query_params["guide"] = "gift-codes"
+        app.query_params["handoff"] = "receive"
+    app.run()
+    if entry == "home":
+        app.button(key="launch_handoff").click().run()
+    assert not app.exception
+    assert starts == ["receive" if entry == "phone" else "auto"]
+    assert app.query_params["guide"] == ["gift-codes"]
+    assert "handoff" not in app.query_params
+    app.button(key="gift_back").click().run()
+    assert not app.exception and app.radio[0].value == "攻略首頁"
+    app.button(key="launch_gifts").click().run()
+    assert not app.exception and starts[-1] == ""
+
+
 @pytest.mark.parametrize("route", ["home", "search", "activity", "direct"])
 def test_open_gifts_offline_and_return(route, monkeypatch):
     import gift_ui

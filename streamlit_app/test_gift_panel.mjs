@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import render from "./gift_panel.js";
+import { DadaQR } from "./vendor/qr.mjs";
+import { showGiftTransfer, sealGifts, planGifts, writeGiftPlan } from "./gift_transfer.mjs";
 
 class Element {
   constructor(tag) {
@@ -13,12 +15,17 @@ class Element {
   }
   setAttribute(key, val) { this[key] = val; }
   focus() {}
+  select() {}
   scrollIntoView() { this.scrolled = true; }
   addEventListener(key, fn) { this[key] = fn; }
-  append(...nodes) { this.children.push(...nodes); }
+  append(...nodes) { for (const n of nodes) n.parentNode = this; this.children.push(...nodes); }
   prepend(...nodes) { this.children.unshift(...nodes); }
   insertBefore(child, before) { this.children.splice(this.children.indexOf(before), 0, child); }
-  replaceChildren(...nodes) { this.children = nodes; }
+  replaceChildren(...nodes) {
+    for (const n of this.children) n.parentNode = null;
+    this.children = [];
+    this.append(...nodes);
+  }
   replaceWith(node) { Object.assign(this, node); }
   all() { return [this, ...this.children.flatMap(node => node.all())]; }
   querySelector(selector) {
@@ -61,14 +68,110 @@ function queueFixture(t) {
     {...row("GameOnly"), ingame:true}, {...row("WrongHost"), url:"https://example.invalid/"}, soon, soon];
   const root = new Element("section");
   const click = s => root.find("button", s).onclick();
-  const mount = (brief = false) => {
-    const close = render({parentElement: {querySelector: () => root}, data: {now: Date.now(), rows, brief},
+  const mount = (brief = false, handoff = "") => {
+    const close = render({parentElement: {querySelector: () => root}, data: {now: Date.now(), rows, brief, handoff},
       setTriggerValue: () => assert.fail("本機清單不得回傳資料")});
     t.after(close);
     return close;
   };
   return {memory, book, a, b, copied, claims, marks, soon, later, root, click, mount};
 }
+
+function transferFixture(t) {
+  // The Streamlit renderer places the codec, transfer helpers and panel in the same module.
+  const helpers = {DadaQR, showGiftTransfer, planGifts, writeGiftPlan};
+  Object.assign(globalThis, helpers);
+  t.after(() => { for (const name of Object.keys(helpers)) delete globalThis[name]; });
+  return queueFixture(t);
+}
+
+test("直接開啟接收頁，只在確認後儲存帳號並開始待領項目", async t => {
+  const {memory, book, a, b, soon, copied, claims, root, click, mount} = transferFixture(t);
+  memory.clear();
+  mount(false, "receive");
+  assert.ok(!root.find("iframe"));
+  assert.ok(root.find("button", "拍下移轉碼"));
+  assert.ok(!root.all().some(node => node["aria-label"] === "移轉解鎖碼"));
+  const encrypted = await sealGifts([[a.name,a.number,[soon.code]],[b.name,b.number,[]]]);
+  const file = root.all().find(node => node.accept === ".txt,text/plain");
+  file.files = [{size:encrypted.text.length, text:async () => encrypted.text}];
+  await file.change();
+  const pin = root.all().find(n => n["aria-label"] === "移轉解鎖碼");
+  pin.value = encrypted.pin.slice(0, 11);
+  await pin.input();
+  assert.ok(!root.find("button", "只匯入紀錄"));
+  pin.value = (encrypted.pin[0] === "0" ? "1" : "0") + encrypted.pin.slice(1);
+  await pin.input();
+  assert.match(root.querySelector(".form-error").textContent, /解鎖失敗/);
+  assert.equal(pin.readOnly, false);
+  assert.equal(memory.size, 0);
+  assert.deepEqual(copied, []);
+  pin.value = encrypted.pin.match(/.{4}/g).join(" ");
+  await pin.input();
+  assert.ok(root.find("button", "只匯入紀錄"));
+  assert.ok(root.all().some(n => n.textContent?.includes("全帳號有 3 筆待領")));
+  assert.equal(memory.size, 0);
+  assert.deepEqual(copied, []);
+  click("匯入並開始兌換");
+  const people = JSON.parse(memory.get(book)).items;
+  assert.equal(people.length, 2);
+  assert.deepEqual(claims(people[0]), [soon.code]);
+  assert.deepEqual(copied, [b.number]);
+  assert.equal(root.find("iframe").src, soon.url);
+  assert.deepEqual(claims(people[1]), []);
+});
+
+test("沒有待領項目時只提供匯入，取消後不儲存移轉的帳號與已領紀錄", async t => {
+  const {memory, a, soon, later, copied, root, click, mount} = transferFixture(t);
+  memory.clear();
+  mount(false, "receive");
+  const encrypted = await sealGifts([[a.name,a.number,[soon.code,later.code]]]);
+  const file = root.all().find(node => node.accept === ".txt,text/plain");
+  file.files = [{size:encrypted.text.length, text:async () => encrypted.text}];
+  await file.change();
+  const pin = root.all().find(n => n["aria-label"] === "移轉解鎖碼");
+  pin.value = encrypted.pin;
+  await pin.input();
+  assert.ok(root.find("button", "確認匯入"));
+  assert.ok(!root.find("button", "匯入並開始兌換"));
+  click("取消並返回");
+  assert.ok(root.find("button", "新增帳號"));
+  // Returning to the list opens the public form as a guest.
+  assert.deepEqual([...memory.keys()], ["dada.opened-gifts.v1"]);
+  assert.deepEqual(JSON.parse(memory.get("dada.opened-gifts.v1")), [soon.code]);
+  assert.deepEqual(copied, []);
+});
+
+test("切到開站說明再回傳出頁，移轉資料保持相同，解鎖碼重新隱藏", async t => {
+  const {root, click, mount, copied} = transferFixture(t);
+  root.clientWidth = 800;
+  mount(false, "auto");
+  await click("手機已開啟，顯示移轉碼");
+  const snapshot = root.find("img").src;
+  click("顯示解鎖碼");
+  assert.ok(root.querySelector(".unlock"));
+  click("手機開站");
+  await click("傳出紀錄");
+  assert.equal(root.find("img").src, snapshot);
+  assert.ok(!root.querySelector(".unlock"));
+  assert.deepEqual(copied, []);
+});
+
+test("首頁和單一帳號都先顯示快到期的碼，同碼只列一次並可自行改選", t => {
+  const {memory, book, a, soon, later, root, mount, copied} = queueFixture(t);
+  memory.set(book, JSON.stringify({items:[a], last:a.id}));
+  const close = mount(true);
+  assert.ok(root.find("strong", soon.code));
+  close();
+  mount();
+  assert.equal(root.find("iframe").src, soon.url);
+  const choice = root.all().find(n => n["aria-label"] === "切換兌換碼");
+  assert.deepEqual(choice.children.map(n => n.value), [soon.code, later.code]);
+  choice.value = later.code;
+  choice.change();
+  assert.equal(root.find("iframe").src, later.url);
+  assert.deepEqual(copied, []);
+});
 
 test("每週新碼按期限配對帳號，標記才前進，略過與復原不會算成已領", t => {
   const {memory, a, b, copied, claims, marks, soon, later, root, click, mount} = queueFixture(t);

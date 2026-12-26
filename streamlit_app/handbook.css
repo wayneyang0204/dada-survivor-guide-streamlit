@@ -429,6 +429,15 @@
 .stApp .st-key-field_actions .st-key-launch_scan button :is(p,span) {color:white!important}
 .stApp .st-key-field_actions .st-key-launch_gifts button {background:#ffebbe!important;border-color:#edcc89!important}
 .stApp .st-key-field_actions .st-key-launch_gifts button:hover {background:#ffe2a2!important}
+.stApp .st-key-field_actions .st-key-launch_handoff button {background:#fff!important;border-color:#a7cbbc!important}
+.stApp .st-key-field_actions .st-key-launch_handoff button:hover {background:#ebf7f0!important}
+.stApp .st-key-launch_handoff button p {font-weight:750!important;color:#10594e!important}
+.stApp .st-key-scan_and_gifts button p {white-space:nowrap}
+@media(max-width:420px){
+  .stApp .st-key-scan_and_gifts [data-testid=stHorizontalBlock]{gap:.35rem!important}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button {flex-direction:column!important;gap:3px!important;padding:7px 3px!important}
+  .stApp .st-key-scan_and_gifts button p{font-size:.875rem!important}
+}
 .stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-event_highlight,.priority-main,.st-key-profile_nav,.st-key-profile_editor,.st-key-onboarding) {
   background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 15px #193b3206;
 }
