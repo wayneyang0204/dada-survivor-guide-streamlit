@@ -160,6 +160,18 @@ def test_transfer_helpers_only_loaded_on_full_gift_page():
     assert full.endswith(brief)
 
 
+def test_home_recovers_when_cloud_keeps_old_shortcuts(monkeypatch):
+    import gift_ui
+    import screenshot_ui
+    monkeypatch.delattr(gift_ui, "open_handoff")
+    monkeypatch.setattr(screenshot_ui, "launch", lambda: None)
+    app = AppTest.from_file(APP, default_timeout=15).run()
+    assert not app.exception
+    assert app.button(key="launch_scan").label == "截圖配裝"
+    app.button(key="launch_handoff").click().run()
+    assert not app.exception and app.query_params["guide"] == ["gift-codes"]
+
+
 @pytest.mark.parametrize("entry", ["home", "phone"])
 def test_mobile_shortcut_opens_once_and_retains_home_navigation(entry, monkeypatch):
     import gift_ui

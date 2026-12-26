@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import importlib
 from datetime import datetime
+from inspect import signature
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -50,6 +51,15 @@ _quick_ui = importlib.reload(_quick_ui)
 _decision_ui = importlib.reload(_decision_ui)
 _ui_theme = importlib.reload(_ui_theme)
 _guide_content = importlib.reload(_guide_content)
+# A running Cloud worker can keep both old shortcuts after guide_ui changes.
+# Refresh stale modules before rendering either the home page or a direct link.
+import gift_ui as _gift_ui
+import screenshot_ui as _screenshot_ui
+if not hasattr(_gift_ui, "open_handoff"):
+    importlib.reload(_gift_ui)
+if "compact" not in signature(_screenshot_ui.launch).parameters:
+    importlib.reload(_screenshot_ui)
+
 _guide_ui = importlib.reload(_guide_ui)
 
 
