@@ -1,9 +1,9 @@
-"""Gift centre. Keep public feed caches separate from browser-only markings."""
+"""Published gift list with the publisher's form isolated from guide state."""
 from datetime import datetime
-import weekly_sources
 from pathlib import Path
 import streamlit as st
 
+import weekly_sources
 from gift_codes import TW, build_list, FEEDS, MAGAZINE, NOTES, SOCIAL
 from field_content import CHRISTMAS_WEB_END, CHRISTMAS_WEB_START, SOURCES
 
@@ -12,6 +12,13 @@ ASSETS = Path(__file__).parent
 
 def recent():
     return weekly_sources.gift_result()
+
+
+def open_redemption():
+    # The component sends a navigation signal only. Account fields belong to
+    # the publisher's cross-origin frame, outside of Streamlit widget state.
+    from guide_ui import open_guide
+    open_guide("gift-codes")
 
 
 def render_list(rows, now, *, brief=False):
@@ -24,12 +31,13 @@ def render_list(rows, now, *, brief=False):
             js=(ASSETS / "gift_panel.js").read_text(encoding="utf8"),
         )
         gift_panel(data={"rows": rows, "now": int(now.timestamp() * 1000), "brief": brief},
-                   key="priority_gift" if brief else "public_gifts")
+                   key="priority_gift" if brief else "public_gifts",
+                   **({"on_redeem_change": open_redemption} if brief else {}))
         if not brief:
-            st.caption("自動記住已開啟的序號。只有你標記後才算已領，紀錄僅存於這個瀏覽器。")
+            st.caption("只有你按「標記已領」才會記錄。標記只存在這個瀏覽器，實際發放以官方回覆為準。")
     elif brief:
         if rows:
-            st.link_button("帶碼去官方兌換 · " + rows[0]["code"], rows[0]["url"])
+            st.button("立即兌換 · " + rows[0]["code"], on_click=open_redemption)
     else:
         for group, title in (("verified", "官方已核對"), ("check", "待核對"), ("archive", "舊碼")):
             with st.expander(title, expanded=group == "verified"):
@@ -38,7 +46,10 @@ def render_list(rows, now, *, brief=False):
                         st.code(row["code"], language=None)
                         st.caption(row["note"] + " · " + row["source"])
                         if row["url"] and group == "verified":
-                            st.link_button("帶碼去官方兌換", row["url"])
+                            from streamlit.components.v1 import iframe
+                            st.caption("在官方表單填入遊戲編號與驗證碼，再按提交。")
+                            iframe(row["url"], height=556, scrolling=True)
+                            st.link_button("另開官方頁", row["url"])
                         elif row["ingame"]:
                             st.caption("遊戲內輸入")
 
@@ -68,7 +79,7 @@ def render_codes():
         st.markdown(f"[日版公告轉載]({SOCIAL})　·　[別說筆記]({NOTES})　·　[口袋玩家]({MAGAZINE})")
         st.write("每週一上午 9 點查核公開來源。已知期限一到就會移入舊碼，短期或限量序號可能來不及收錄。")
         st.write("別說筆記的無課攻略列出收錄日期和序號，沒有逐碼標註原始公告。即使多個網站列出相同序號，也要核對官方公告和期限才會推薦。")
-        st.write("本站無法查詢遊戲帳號是否已領或還有多少名額。官方頁面要求的遊戲編號和驗證碼，請勿填在攻略站。")
+        st.write("遊戲編號和圖片驗證碼只填在官方商城表單。攻略站無法讀取這兩欄，也無法查詢帳號是否已領或還有多少名額。")
         st.write("只收錄公開碼。官方期限優先，限量碼可能提前換完。圖片、專屬社群與個人信件中的序號可能無法自動收錄。")
         st.markdown(f"若官方商城沒有帶入序號，請複製後前往[官方兌換頁]({SOURCES['gift_redemption'][1]})。")
 
