@@ -48,8 +48,10 @@ def answer(text, context=None, profile=None, now=None):
 
     if PRIVATE.search(q) or PRIVATE.search(content.normalize(text).replace(" ", "")):
         return reply("請只輸入遊戲名稱、等級或材料數量，別貼帳密、驗證碼或連結。")
-    if guide_ui.asks_for_codes(q):
-        return reply("打開兌換碼清單，選「帶碼去官方兌換」。公開碼會自動填好，遊戲編號和圖片驗證碼只在官方頁面輸入。", gifts=True)
+    if "別說筆記" in q and any(t in q for t in ("哪裡", "來源", "禮包", "兌換碼", "序號")):
+        return reply("別說筆記的無課攻略有列日期、序號和兌換入口，沒有逐碼註明原始公告。清單裡的「查看來源」可對照官方與社群紀錄。", gifts=True)
+    if guide_ui.asks_for_codes(q) or "自動兌換" in q:
+        return reply("首頁會先列出已核對、最早截止的公開碼。可自動帶入序號，無法代為驗證或確認入帳。遊戲編號和圖片驗證碼只在官方頁面輸入。", gifts=True)
     from battle_plan import matching_tactics, LABELS, personal_detail
     if matches := matching_tactics(q):
         if len({m for m, _ in matches}) > 1:

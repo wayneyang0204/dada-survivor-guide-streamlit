@@ -34,6 +34,62 @@ def test_feeds_deduplicate_without_promoting_unverified_mirror():
     assert parse_qs(store.query) == {"page": ["giftcode"], "giftcode": ["SampleX26"]}
     assert all(not r["url"] for r in rows if r["ingame"] or r["expired"])
     assert next(r for r in rows if r["code"] == "majorsnow26")["expired"]
+    assert [s[0] for s in item["evidence"]] == ["日版公告轉載", "別說筆記", "口袋玩家"]
+    assert "仍待官方核對" in item["decision"]
+
+
+def embedded(**changes):
+    return json.dumps(dict({
+        "author_url": "https://x.com/Survivor_ioJP",
+        "url": "https://x.com/Survivor_ioJP/status/2136054296664055974",
+        "html": '<blockquote><p lang="ja">ギフトコード：SampleX26<br>有効期間：～2027年1月1日00:59まで</p></blockquote>',
+    }, **changes))
+
+
+def test_exact_official_code_and_expiry_promote_without_account_or_post_requests():
+    responses = {gifts.NOTES_API: ROW, gifts.MAGAZINE: MAG, gifts.SOCIAL: FEED,
+                 gifts.EMBED + "2136054296664055974": embedded()}
+    result = gifts.discover(responses.__getitem__, now=NOW)
+    row = next(r for r in gifts.build_list(result["sources"], NOW) if r["code"] == "SampleX26")
+    assert row["group"] == "verified" and row["verified"]
+    assert row["source"] == "日本官方公告" and not row["limits"]
+    assert row["note"] == "2026/12/31 23:59 截止"
+    later = gifts.build_list(result["sources"], datetime(2027, 1, 1, tzinfo=gifts.TW))
+    assert all(r["group"] == "archive" and r["url"] is None for r in later)
+
+
+@pytest.mark.parametrize("payload", [
+    embedded(author_url="https://x.com/unknown"),
+    embedded(url="https://x.com/Survivor_ioJP/status/2136054296664055971"),
+    embedded(html="<p>ギフトコード：SampleX26 …</p>"),
+    embedded().replace("SampleX26", "samplex26"),
+    embedded().replace("00:59", "01:59"),
+    embedded(html="<p>無効 ギフトコード：SampleX26 有効期間：～2027年1月1日00:59まで</p>"),
+    "[]", "service temporarily unavailable"
+])
+def test_uncertain_evidence_stays_unverified(payload):
+    candidate = next(gifts.parse_social(FEED))
+    assert not gifts.confirm_post(candidate, lambda _: payload).verified
+
+
+def test_verification_no_requests_for_expired_or_untrusted_targets():
+    def forbidden(url):
+        pytest.fail("unexpected request " + url)
+    candidate = next(gifts.parse_social(FEED))
+    assert not gifts.confirm_post(gifts.replace(candidate, link="https://invalid.example"), forbidden).verified
+    def reader(url):
+        if url.startswith(gifts.EMBED):
+            forbidden(url)
+        return FEED if url == gifts.SOCIAL else ROW
+    gifts.discover(reader, now=candidate.end)
+
+
+def test_earliest_deadline_first_and_no_reviving_past_deadlines():
+    soon = gifts.Gift("Soon26", "日本官方公告", gifts.POST+"1", NOW, NOW + timedelta(minutes=5), verified=True)
+    rows = gifts.build_list({"日版公告轉載": [soon], "別說筆記": list(gifts.parse_notes(ROW))}, NOW)
+    assert [r["code"] for r in rows[:2]] == ["Soon26", gifts.CHRISTMAS_CODE]
+    assert rows[2]["group"] == "check"
+    assert rows[-1]["expired"]
 
 
 def test_unknown_source_partial_outage_and_fallback():
@@ -86,6 +142,8 @@ def test_chat_links_to_gifts_and_keeps_sensitive_input_guard():
     from guide_chat import answer
     assert answer("所有的兌換碼可以自動抓取並幫我兌換嗎")["context"]["gifts"]
     assert not answer("兌換碼的驗證碼是什麼")["context"].get("gifts")
+    assert "無法代為驗證" in answer("自動兌換")["message"]
+    assert "沒有逐碼" in answer("別說筆記是哪裡找的資料？")["message"]
 
 
 @pytest.mark.parametrize("route", ["home", "search", "activity", "direct"])

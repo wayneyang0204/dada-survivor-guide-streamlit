@@ -439,6 +439,8 @@ def render_home(legacy: list[dict]) -> None:
                 launch()
             with gifts:
                 gift_button()
+        from gift_ui import render_priority
+        render_priority()
         with st.container(key="mission_layout"):
             play, tools = st.columns([1.4, 1], gap="medium")
             with play:

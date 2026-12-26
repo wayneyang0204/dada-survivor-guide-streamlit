@@ -1,5 +1,13 @@
 .gifts{font:1rem/1.55 system-ui,"Microsoft JhengHei",sans-serif;color:#173d32;container-type:inline-size}
 .gifts *{box-sizing:border-box}
+.priority{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;background:#f1f8ef;border:1px solid #c9dfce;border-radius:14px}
+.priority .summary{min-width:0;display:flex;align-items:baseline;gap:4px 15px;flex-wrap:wrap}
+.priority .summary strong{font-size:1.05rem}
+.priority .date{font-size:.82rem}
+.priority .go{flex:none}
+.reason,.evidence{font-size:.87rem;color:#516961}
+.evidence summary{cursor:pointer;color:#205741;font-weight:650}
+.evidence a{display:inline-block;margin:7px 16px 2px 0}
 button,a{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;text-decoration:none}
 button{background:none;border:0;padding:0}
 button:focus-visible,a:focus-visible{outline:3px solid #ce7916;outline-offset:2px}
@@ -31,6 +39,8 @@ p{margin:0}
 .note{color:#245c44;font-size:.9rem;overflow-wrap:anywhere}
 .note:empty{height:8px}
 @container (max-width:440px){
+ .priority{padding:8px 10px;gap:6px}.priority .summary{gap:1px}.priority .date{font-size:.76rem}
+ .priority .go{font-size:.82rem;padding:9px}
  .tabs button{font-size:.8rem}article{padding:14px}.go,.mark{padding:9px;font-size:.88rem}
  .featured strong{font-size:1.45rem}.actions{gap:7px}
 }
