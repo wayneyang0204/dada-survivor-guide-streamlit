@@ -1,6 +1,6 @@
 {
   "gifts": {
-    "date": "2026-12-27T00:31+08:00",
+    "date": "2026-12-28T08:58+08:00",
     "sources": {
       "別說筆記": [
         {
@@ -435,7 +435,7 @@
       ],
       "口袋玩家": [
         {
-          "code": "majorsnow26",
+          "code": "ChristmasSur26",
           "source": "口袋玩家",
           "link": "https://www.pocketgamer.com/survivor-io/codes/",
           "posted": null,
@@ -544,20 +544,48 @@
           "reward": "",
           "limits": ""
         }
+      ],
+      "日版公告轉載": [
+        {
+          "code": "ChristmasSur26",
+          "source": "日版公告轉載",
+          "link": "https://x.com/Survivor_ioJP/status/2136054296664055974",
+          "posted": "2026-12-24T19:00:04.951000+08:00",
+          "end": "2027-01-01T00:00:00+08:00",
+          "ingame": false,
+          "verified": false,
+          "reward": "",
+          "limits": ""
+        },
+        {
+          "code": "majorsnow26",
+          "source": "日版公告轉載",
+          "link": "https://x.com/Survivor_ioJP/status/2129893686490095905",
+          "posted": "2026-12-07T19:00:01.027000+08:00",
+          "end": "2026-12-22T00:00:00+08:00",
+          "ingame": false,
+          "verified": false,
+          "reward": "",
+          "limits": ""
+        },
+        {
+          "code": "2026thanksgiving",
+          "source": "日版公告轉載",
+          "link": "https://x.com/Survivor_ioJP/status/2125907431645720680",
+          "posted": "2026-11-26T19:00:03.811000+08:00",
+          "end": "2026-12-03T00:00:00+08:00",
+          "ingame": false,
+          "verified": false,
+          "reward": "",
+          "limits": ""
+        }
       ]
     }
   },
   "events": {
-    "checked": "2026-12-27T00:31+08:00",
+    "checked": "2026-12-28T08:58+08:00",
     "state": "ok",
     "cards": [
-      {
-        "id": "6848920481",
-        "title": "聖誕好禮，幸運加倍！",
-        "starts_at": "2026-12-21T16:00:00+00:00",
-        "ends_at": "2026-12-27T16:00:00+00:00",
-        "url": "https://apps.apple.com/tw/app/survivor-io/id1528941310?eventid=6848920481"
-      },
       {
         "id": "6847466788",
         "title": "凜冬海域狂歡開啟！",

@@ -392,7 +392,8 @@ def query_terms(query: str) -> list[str]:
     for sentence, term in (("伊羚", "伊狑"), ("伊狑值得換嗎", "伊狑"),
             ("寵物怎麼升", "寵物"), ("寵物要怎麼升", "寵物"),
             ("協同帶誰", "協同作戰"), ("協同要帶誰", "協同作戰"),
-            ("哪吒和洛基", "神火"), ("載具怎麼升", "載具"),
+            ("哪吒和洛基", "神火"), ("載具怎麼升", "載具 升星"),
+            ("滿星可以分解", "滿星 分解"), ("釣魚怎麼玩", "釣魚"),
             ("打王傷害不夠", "傷害不足"), ("六星還是五星", "所有特工")):
         normalized = normalized.replace(normalize(sentence), normalize(term))
     # Remove only known question wording; unknown effects still constrain the search.

@@ -68,7 +68,7 @@ def open_guide(slug: str) -> None:
         if page=="活動":
             st.session_state["article_origin"]["activity"] = {
                 k:v for k,v in st.session_state.items()
-                if k=="activity_selection" or k.startswith(("christmas26_", "quick_gap_", "event_current_", "event_target_", "event_days_",
+                if k=="activity_selection" or k.startswith(("winter26_", "christmas26_", "quick_gap_", "event_current_", "event_target_", "event_days_",
                     "event_free_", "event_yield_", "event_price_", "event_gems_", "event_advanced_"))
             }
     st.session_state["article_slug"] = slug

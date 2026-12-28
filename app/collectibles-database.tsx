@@ -212,7 +212,7 @@ export default function CollectiblesDatabase() {
                     className="h-10 rounded-xl bg-black/15 pl-9"
                   />
                 </label>
-                <Select value={quality} onValueChange={(value) => setQuality(value as (typeof qualities)[number])}>
+                <Select value={quality} onValueChange={(value) => setQuality(value ?? '全部品質')}>
                   <SelectTrigger className="h-10 w-full rounded-xl bg-black/15" aria-label="依品質篩選">
                     <SelectValue />
                   </SelectTrigger>
@@ -220,7 +220,7 @@ export default function CollectiblesDatabase() {
                     {qualities.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <Select value={edition} onValueChange={setEdition}>
+                <Select value={edition} onValueChange={(value) => setEdition(value ?? '全部期數')}>
                   <SelectTrigger className="h-10 w-full rounded-xl bg-black/15" aria-label="依期數篩選">
                     <SelectValue />
                   </SelectTrigger>

@@ -32,7 +32,7 @@ const characterIndex = new Map(
   CHARACTER_GLOSSARY.map((profile) => [profile.id, profile]),
 );
 
-const categories = ['全部', '武器', '技能', '角色', '寵物', '關卡', '收藏'] as const;
+const categories = ['全部', '武器', '技能', '角色', '寵物', '載具', '關卡', '收藏'] as const;
 type Category = (typeof categories)[number];
 
 const categoryStyles: Record<GuideCategory, string> = {
@@ -40,6 +40,7 @@ const categoryStyles: Record<GuideCategory, string> = {
   技能: 'border-cyan-300/20 bg-cyan-300/10 text-cyan-200',
   角色: 'border-violet-300/20 bg-violet-300/10 text-violet-200',
   寵物: 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200',
+  載具: 'border-sky-300/20 bg-sky-300/10 text-sky-200',
   關卡: 'border-primary/20 bg-primary/10 text-primary',
 };
 

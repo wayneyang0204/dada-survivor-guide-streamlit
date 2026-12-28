@@ -82,7 +82,9 @@ def test_new_articles_are_actionable_and_evidence_is_not_faked(guide):
         if section.get('rows'):
             assert all(len(row) == len(section['columns']) for row in section['rows'])
     for source in guide['source_details']:
-        assert source['url'] in ('https://x.com/Survivor_ioJP/status/2136054296664055974', 'https://pbs.twimg.com/media/HaNVqEMbIAAtVeJ.jpg', 'https://activity.survivorio.com/christmas2027/index.html', 'https://x.com/Survivor_ioJP/status/2135695689132937452', 'https://x.com/Survivor_ioJP/status/2132792792556753046', 'https://x.com/Survivor_ioJP/status/2134604747428737521') or source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12851/','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/','https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg','https://pbs.twimg.com/media/HZJiZaObUAARewc.jpg'))
+        assert source['url'] in ('https://x.com/Survivor_ioJP/status/2136779069283016951',
+            'https://pbs.twimg.com/media/HaRgBcnaQAArU8U.jpg', 'https://x.com/Survivor_ioJP/status/2137141447014945031',
+            'https://x.com/Survivor_ioJP/status/2136054296664055974', 'https://pbs.twimg.com/media/HaNVqEMbIAAtVeJ.jpg', 'https://activity.survivorio.com/christmas2027/index.html', 'https://x.com/Survivor_ioJP/status/2135695689132937452', 'https://x.com/Survivor_ioJP/status/2132792792556753046', 'https://x.com/Survivor_ioJP/status/2134604747428737521') or source['url'].startswith(('https://notalknote.xyz/','https://apps.apple.com/','https://play.google.com/','https://garrytools.com/','https://www.facebook.com/','https://sio-tools.exp0.dev/','https://www.sotwe.com/Survivor_ioJP?lang=en','https://pbs.twimg.com/media/HYb0p3mbUAAbQ4m.jpg','https://www.senilog.com/12851/','https://www.senilog.com/12722/','https://pbs.twimg.com/media/HY6pHVgaMAAWRnK.jpg','https://gift.survivorio.com/','https://pbs.twimg.com/media/HZEWC0caMAE0PfE.jpg','https://www.senilog.com/12737/','https://pbs.twimg.com/media/HZJiWYIboAAnjL3.jpg','https://pbs.twimg.com/media/HZJiZaObUAARewc.jpg'))
         if source['date']:
             assert date.fromisoformat(source['date']) <= date.fromisoformat(guide['checked'])
         else:
@@ -112,6 +114,8 @@ def test_new_content_is_traditional_chinese_except_search_aliases():
     ('協同帶誰','synergy-vs-link'), ('哪吒和洛基','divine-fire-team'),
     ('六星還是五星','survivor-stars'), ('幽暗黃4','umbral-soul'),
     ('載具怎麼升','mount-layout'), ('模組怎麼擺','mount-modules'),
+    ('載具滿星可以分解嗎','vehicle-energy-551'), ('通用零件模組','vehicle-energy-551'),
+    ('釣魚怎麼玩','winter-fishing-2026'), ('魚王之證','winter-fishing-2026'),
     ('潮汐祕境打叉','tide-haven'), ('解構機','legend-deconstructor'),
     ('混沌融合之力','chaos-fusion-check'), ('打王傷害不夠','boss-testing'),
 ])

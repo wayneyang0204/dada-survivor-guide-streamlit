@@ -38,7 +38,12 @@ def test_question_ranking(query, expected):
     ("2026-12-22T00:00:00+08:00","christmas-lucky-2026","active"),
     ("2026-12-26T23:59:59+08:00","christmas-lucky-2026","active"),
     ("2026-12-27T00:00:00+08:00","christmas-lucky-2026","exchange"),
-    ("2026-12-28T00:00:00+08:00","event-budget",None),
+    ("2026-12-27T23:59:59+08:00","christmas-lucky-2026","exchange"),
+    ("2026-12-28T00:00:00+08:00","winter-fishing-2026","active"),
+    ("2027-01-01T23:59:59+08:00","winter-fishing-2026","active"),
+    ("2027-01-02T00:00:00+08:00","winter-fishing-2026","exchange"),
+    ("2027-01-02T23:59:59+08:00","winter-fishing-2026","exchange"),
+    ("2027-01-03T00:00:00+08:00","event-budget",None),
 ])
 def test_current_lookup_uses_activity_clock(time,slug,state):
     now = datetime.fromisoformat(time)
@@ -177,7 +182,7 @@ def test_article_link_to_matching_table_and_restore_query():
     assert by_label(app.text_input,"搜尋攻略").value=="暗物質黃5星"
 
 
-def test_active_kite_progress_and_article_return(monkeypatch):
+def freeze_activity(monkeypatch, stamp):
     import activity_status
     import live_events
     import importlib
@@ -189,7 +194,38 @@ def test_active_kite_progress_and_article_return(monkeypatch):
         return reload_module(module)
     monkeypatch.setattr(importlib, "reload", freeze_events)
     monkeypatch.setattr(live_events, "unlisted_cards", lambda *args: [])
-    monkeypatch.setattr(activity_status, "event_phase", lambda model, now=None: phase(model, datetime.fromisoformat("2026-12-13T12:00:00+08:00")))
+    monkeypatch.setattr(activity_status, "event_phase", lambda model, now=None: phase(model, datetime.fromisoformat(stamp)))
+
+
+def test_winter_fishing_and_vehicle_answers():
+    from data_engine import match_event_playbook
+    from guide_chat import answer
+    active = datetime.fromisoformat("2026-12-28T09:00:00+08:00")
+    assert match_event_playbook("凜冬海域狂歡｜兌換")["official_event_id"] == "6847466788"
+    assert match_event_playbook("金秋海岸狂歡")["name"] == "金秋海岸狂歡"
+    assert "1月2日只兌換" in answer("釣魚怎麼玩？", now=active)["message"]
+    assert "滿星先留同款碎片" in answer("載具滿星可以分解嗎？", now=active)["message"]
+    exchange = answer("凜冬海域", now=datetime.fromisoformat("2027-01-02T10:00:00+08:00"))
+    assert "只整理" in exchange["message"] and "領任務魚餌" not in exchange["message"]
+
+
+@pytest.mark.parametrize("stamp", ["2026-12-28T12:00:00+08:00", "2027-01-02T12:00:00+08:00"])
+def test_winter_shop_keeps_balances_separate(monkeypatch, stamp):
+    freeze_activity(monkeypatch, stamp)
+    app = boot("活動")
+    assert not app.exception
+    app.toggle(key="winter26_shop").set_value(True).run()
+    for field, value in (("points_left", 340), ("points_price", 200), ("points_count", 2),
+                         ("tokens_left", 8), ("tokens_price", 5)):
+        app.number_input(key="winter26_" + field).set_value(value)
+    app.run()
+    result = " ".join(m.value for m in app.markdown)
+    assert "釣魚積分還差 **60**" in result and "魚王之證剩 **3**" in result
+    assert not app.exception and not any(t.key == "christmas26_shop" for t in app.toggle)
+
+
+def test_active_kite_progress_and_article_return(monkeypatch):
+    freeze_activity(monkeypatch, "2026-12-13T12:00:00+08:00")
     app=boot("活動")
     by_label(app.toggle,"只填星數，看各檔還差多少").set_value(True).run()
     by_label(app.number_input,"目前活動進度").set_value(203).run()

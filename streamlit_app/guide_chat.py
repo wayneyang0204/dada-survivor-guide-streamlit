@@ -48,6 +48,15 @@ def answer(text, context=None, profile=None, now=None):
 
     if PRIVATE.search(q) or PRIVATE.search(content.normalize(text).replace(" ", "")):
         return reply("請只輸入遊戲名稱、等級或材料數量，別貼帳密、驗證碼或連結。")
+    if any(t in q for t in ("載具能量", "載具極限提升", "通用零件模組")) or (
+            "載具" in q and any(t in q for t in ("滿星", "分解", "極限強化"))):
+        guide = content.get_guide("vehicle-energy-551", guides)
+        return reply(guide["verdict"], guide["slug"], ("怎麼操作？",))
+    if any(t in q for t in ("凜冬海域", "魚王之證", "釣魚積分", "冬季釣魚", "釣魚大賽")) or q in ("釣魚", "釣魚怎麼玩"):
+        guide = content.get_guide("winter-fishing-2026", guides)
+        phase = guide["phase"]
+        message = guide["summary"] + guide["verdict"] if phase["state"] == "active" else phase["action"]
+        return reply(message, guide["slug"], ("怎麼操作？",), event=guide["slug"])
     if "別說筆記" in q and any(t in q for t in ("哪裡", "來源", "禮包", "兌換碼", "序號")):
         return reply("別說筆記的無課攻略有列日期、序號和兌換入口，沒有逐碼註明原始公告。清單裡的「查看來源」可對照官方與社群紀錄。", gifts=True)
     if any(t in q for t in ("手機接續", "傳出紀錄", "接收紀錄", "帳號同步", "換手機", "轉移帳號", "手機開啟")):
