@@ -339,7 +339,7 @@ def start_comparison(topic: str | None) -> None:
 
 
 def gift_button():
-    st.button("領兌換碼", icon=":material/redeem:", key="launch_gifts",
+    st.button("領兌換碼", key="launch_gifts",
               on_click=open_guide, args=("gift-codes",), width="stretch")
 
 
@@ -426,7 +426,7 @@ def render_home(legacy: list[dict]) -> None:
         searching = bool(st.session_state.get('home_guide_search', '').strip())
         with st.container(key="short_scene" if searching or selected!="全部" else "full_scene"):
             st.markdown(flight_scene_markup(selected, detailed_count), unsafe_allow_html=True)
-        query = st.text_input("搜尋攻略", placeholder="搜尋角色、裝備、收藏品或諧振能量", max_chars=160,
+        query = st.text_input("搜尋攻略", placeholder="搜角色、裝備、收藏品或諧振", max_chars=160,
                               key="home_guide_search", icon=":material/search:", label_visibility="collapsed")
     if searching or selected != "全部":
         category = topic_picker()
@@ -447,7 +447,7 @@ def render_home(legacy: list[dict]) -> None:
                     launch(compact=True)
                 with gifts:
                     gift_button()
-                mobile.button("手機接續", icon=":material/qr_code_scanner:", key="launch_handoff",
+                mobile.button("手機接續", key="launch_handoff",
                               on_click=open_handoff, width="stretch")
             render_priority()
         with st.container(key="mission_layout"):

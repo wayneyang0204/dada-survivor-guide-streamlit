@@ -176,14 +176,37 @@ def test_original_vector_art_is_decorative_and_has_no_remote_assets():
         assert root.attrib.get("viewBox")
         assert not any(node.tag.endswith(("image", "script", "foreignObject")) for node in root.iter())
     assert guide_icon('<script>') == guide_icon("book")
-    # Navigation, three primary actions and the four reading shortcuts.
-    assert STYLE.count("data:image/svg+xml,") == 5 + 3 + 4
-    assert "url(\"data:image/webp;base64," in STYLE
-    assert "icon-upgrade.svg" not in STYLE
+    # Navigation, task buttons, tool shortcuts and section badges.
+    assert STYLE.count("data:image/svg+xml,") >= 5 + 3 + 4
+    assert not re.search(r'url\("icon-[a-z-]+\.svg', STYLE)
     # Cloud may wrap each radio in its own div: nth-child would show five homes.
     for index in range(5):
         assert f'label[data-testid="stRadioOption"]:has(input[value="{index}"])::before' in STYLE
     assert "grid-template-columns:repeat(5,minmax(0,1fr))" in STYLE
+
+
+def test_expedition_scenes_and_action_icons_are_bundled_and_static():
+    from base64 import b64encode
+    from urllib.parse import quote
+    from xml.etree import ElementTree as ET
+    from ui_art import guide_icon
+
+    for name in ("kite-valley.svg", "kite-expedition.svg"):
+        image = (Path(__file__).parent / "assets" / name).read_bytes()
+        uri = "data:image/svg+xml;base64," + b64encode(image).decode("ascii")
+        assert STYLE.count(uri) == 1
+        assert len(image) < 30000
+        scene = ET.fromstring(image)
+        ids = {node.get("id") for node in scene.iter() if node.get("id")}
+        for node in scene.iter():
+            assert not node.tag.endswith(("image", "script", "foreignObject", "a"))
+            for key, value in node.attrib.items():
+                assert not key.startswith("on")
+                if key.endswith("href"):
+                    assert value.startswith("#") and value[1:] in ids
+    for icon in ("camera", "gift", "phone", "chat", "shield", "bag"):
+        assert guide_icon(icon) != guide_icon("book")
+        assert quote(guide_icon(icon)) in STYLE
 
 
 def test_red_kite_mascot_is_shared_by_brand_and_home():

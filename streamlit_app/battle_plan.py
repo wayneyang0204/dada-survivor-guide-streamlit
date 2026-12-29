@@ -186,7 +186,7 @@ def render_tactics(guides):
     tactic = current_tactic(mode, issue)
     st.session_state.setdefault("battle_mode", mode)
     with st.container(key="battle_panel"):
-        st.markdown('<div class="tactic-header"><strong>實戰配裝</strong><span>點選下方選項，立即換建議</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tactic-header"><strong>實戰配裝</strong><span>選模式，再選卡關原因</span></div>', unsafe_allow_html=True)
         mode = st.radio("戰鬥模式", MODES, format_func=LABELS.get, horizontal=True,
                         key="battle_mode", on_change=select_mode, width="stretch")
         issues = [t.issue for t in TACTICS[mode]]

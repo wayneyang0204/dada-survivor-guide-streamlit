@@ -1,97 +1,28 @@
-/* Keep native controls in the document flow, including at large font sizes. */
-.stApp {
-  --spruce:#185746;
-  --leaf:#e8f3eb;
-  --ink:#253b35;
-  --muted:#52655e;
-  --line:#dedfd7;
-  --shadow:#233b3210;
-  --accent:#195844;
-  --accent-deep:#103e31;
-  background:#f8f8f3!important;
-}
-.stApp .block-container {
-  max-width:1120px;
-  padding:1.25rem 2rem 4rem;
-}
-.stApp [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
-  gap:.75rem;
-}
-.stApp .masthead-brand {gap:.5rem}
-.stApp .brand-title {font-size:1.35rem;letter-spacing:.02em;color:#183d33}
-.stApp .brand-mark {
-  width:54px;height:46px;background:none;border:0;box-shadow:none;
-}
-.stApp .brand-mark svg {width:64px;height:54px;max-width:none}
-.stApp .masthead-edition {display:block;font-size:.875rem;letter-spacing:0;color:var(--muted)}
-.stApp .st-key-ask_guide button {
-  border:1px solid #bad3c4!important;background:var(--leaf)!important;
-  border-radius:12px!important;min-height:42px!important;box-shadow:none!important;
-}
-.stApp .st-key-ask_guide button p {color:var(--spruce)!important}
-.stApp .st-key-main_nav {
-  background:transparent;border:0;border-bottom:1px solid #dadfd7;box-shadow:none;
-  margin:0 0 .2rem;padding:0;border-radius:0;
-}
-.stApp .st-key-main_nav label[data-testid="stRadioOption"] {
-  border:0;border-bottom:3px solid transparent;border-radius:0;
-  box-shadow:none;min-height:48px;padding:.5rem .2rem;gap:.42rem;
-}
-.stApp .st-key-main_nav label[data-testid="stRadioOption"]:has(input:checked) {
-  background:transparent;border-bottom-color:var(--spruce);box-shadow:none;
-}
-.stApp .st-key-main_nav label[data-testid="stRadioOption"]:hover {background:#eef3ec}
-.stApp .st-key-main_nav label[data-testid="stRadioOption"] p {color:#53615a;font-weight:650;}
-.stApp .st-key-main_nav label[data-testid="stRadioOption"]:has(input:checked) p {color:var(--spruce);font-weight:800}
+/* Layout primitives. All navigation and forms use native Streamlit controls. */
+.stApp .block-container {max-width:1120px;padding:1.25rem 2rem 4rem}
+.stApp .brand-mark svg {max-width:none}
+.stApp .masthead-edition {letter-spacing:0;color:var(--muted)}
 .stApp .st-key-guide_search_panel {
   padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;
 }
 .stApp .st-key-guide_search_panel::before {display:none}
-.st-key-full_scene .flight-scene {position:relative;isolation:isolate;margin-bottom:.85rem}
-.st-key-full_scene .flight-panorama {
-  --bird-size:clamp(128px,18vw,205px);
-  height:clamp(170px,19vw,220px);border-radius:22px;
-  background:linear-gradient(90deg,#fff6e6eb 0%,#fff7e6aa 30%,transparent 61%),
-             url("lookout.webp") center 48% / cover no-repeat;
-  border:1px solid #dfdfcf;
-}
-.st-key-full_scene .flight-panorama::before,.st-key-full_scene .flight-panorama::after,
+.st-key-full_scene .flight-scene {position:relative;isolation:isolate}
+.st-key-full_scene .flight-panorama::before,
 .st-key-full_scene .flight-panorama > :not(.flight-bird) {display:none}
-.st-key-full_scene .flight-bird {
-  --flight-distance:calc(45cqw - var(--bird-size));
-  left:40%;top:calc(45% - var(--bird-size) * .4);
-}
-.st-key-full_scene .flight-scene-heading {
-  position:absolute;z-index:4;top:50%;left:4.2%;max-width:55%;
-  transform:translateY(-50%);pointer-events:none;padding:0;
-}
-.st-key-full_scene .flight-scene-heading .guide-hero-title {
-  font-size:clamp(2rem,4.1vw,3.15rem)!important;letter-spacing:.015em;
-  color:#173f34;line-height:1.2!important;font-weight:900;
-  margin:0!important;padding:0!important;
-}
-.st-key-full_scene .flight-scene-heading .scene-deck {
-  display:block;color:#36564c;font-size:1rem;font-weight:600;
-  margin:.65rem 0 0!important;line-height:1.5;
-}
-.st-key-guide_search_panel [data-testid="stTextInput"] [data-baseweb="input"] {
-  border:1px solid #cbd6ca!important;box-shadow:0 2px 6px #25493208;
-  border-radius:14px!important;min-height:54px;padding-inline:.4rem;background:white;
-}
-.st-key-guide_search_panel [data-testid="stTextInput"] [data-baseweb="input"]:focus-within {
-  border-color:var(--spruce)!important;box-shadow:0 0 0 3px #1958441b;
-}
+.st-key-full_scene .flight-scene-heading {position:absolute;z-index:4;pointer-events:none;padding:0}
+.st-key-full_scene .flight-scene-heading .guide-hero-title {margin:0!important;padding:0!important}
+.st-key-full_scene .flight-scene-heading .scene-deck {display:block;line-height:1.5}
 .st-key-guide_search_panel [data-testid="stTextInput"] input {font-size:1rem!important;}
 .stApp .st-key-flight_topics {margin:.1rem 0}
 .stApp .st-key-flight_topics [role="radiogroup"] {display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem!important}
 .stApp .st-key-flight_topics label[data-testid="stRadioOption"] {
-  min-width:0;min-height:42px!important;padding:.45rem .15rem!important;
-  border:1px solid #dce3d9;background:white;border-radius:12px;box-shadow:none;
+  min-width:0;min-height:44px!important;padding:.45rem .15rem!important;
+  border:1px solid #d6bb95;background:#fffefb;border-radius:13px;box-shadow:0 2px #ead9bd;
 }
 .stApp .st-key-flight_topics label[data-testid="stRadioOption"]:has(input:checked) {
-  background:var(--leaf);border-color:#98c1ac;box-shadow:none;
+  background:var(--honey);border-color:#c08839;box-shadow:inset 0 -2px #efb54a;
 }
-.stApp .st-key-flight_topics label[data-testid="stRadioOption"]:has(input:checked) p {color:var(--spruce)}
+.stApp .st-key-flight_topics label[data-testid="stRadioOption"]:has(input:checked) p {color:var(--ink)}
 .stApp .st-key-home_actions {padding:0}
 .st-key-home_actions [data-testid="stHorizontalBlock"]>[data-testid="stColumn"],
 .st-key-fast_read [data-testid="stHorizontalBlock"]>[data-testid="stColumn"] {flex:1 1 0!important;min-width:0!important;width:0!important}
@@ -150,17 +81,7 @@
 .stApp [data-testid="stExpander"] details {border-color:#dce3d9;border-radius:14px;background:white}
 @media(max-width:760px) {
   .stApp .block-container {padding:.75rem .9rem 3rem}
-  .stApp .masthead-edition {display:none}
-  .stApp .brand-title {font-size:1.15rem}
-  .stApp .brand-mark {width:43px;height:40px}
-  .stApp .brand-mark svg {width:52px;height:42px}
-  .stApp .st-key-main_nav label[data-testid="stRadioOption"] {gap:.15rem;min-height:55px;padding:.3rem .05rem}
   .stApp .st-key-main_nav [role="radiogroup"] {grid-template-columns:repeat(5,minmax(0,1fr))}
-  .stApp .st-key-main_nav label[data-testid="stRadioOption"] p {letter-spacing:-.05em;font-size:.875rem!important}
-  .st-key-full_scene .flight-panorama {height:150px;--bird-size:110px;border-radius:17px}
-  .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:clamp(1.35rem,5.8vw,2.15rem)!important}
-  .st-key-full_scene .flight-scene-heading .scene-deck {font-size:.875rem;max-width:11rem;margin-top:.4rem!important}
-  .st-key-full_scene .flight-bird {--flight-distance:19cqw;left:52%;top:9%}
   .stApp .st-key-flight_topics [role="radiogroup"] {grid-template-columns:repeat(4,minmax(0,1fr));gap:.38rem!important}
   .stApp .st-key-home_actions button {flex-direction:column;gap:.25rem!important;padding:.55rem .12rem!important;min-height:80px!important}
   .stApp .st-key-home_actions button p {font-size:.875rem!important;letter-spacing:-.035em}
@@ -171,25 +92,12 @@
   .st-key-fast_read button::after {display:none}
 }
 @media(max-width:480px) {
-  .st-key-full_scene .flight-panorama {height:136px;background-position:65% 50%}
-  .st-key-full_scene .flight-scene-heading {max-width:59%}
-  .st-key-full_scene .flight-scene-heading .scene-deck span {display:none}
-  .st-key-full_scene .flight-bird {--bird-size:92px;--flight-distance:13cqw;left:53%}
   .st-key-home_actions button::before {width:25px;height:25px}
   .st-key-fast_read button::before {width:21px;height:21px}
 }
 
 /* Battle advice, quick tools and the material ledger use the same layout scale. */
-.stApp .block-container {padding-top:.85rem}
-.stApp .st-key-full_scene .flight-scene {margin-bottom:.15rem}
-.stApp .st-key-full_scene .flight-panorama {height:clamp(138px,13vw,164px);--bird-size:145px}
-.stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:clamp(1.8rem,3.2vw,2.5rem)!important}
-.stApp .st-key-guide_search_panel [data-testid="stTextInput"] [data-baseweb="input"] {border:1px solid #bccfc5!important;min-height:48px}
-.stApp :is(.st-key-battle_panel,.st-key-fast_read) {
-  padding:1.15rem 1.3rem;border:1px solid #d7e2da;border-radius:20px;
-  background:#fff;box-shadow:0 4px 14px #173f3406;
-}
-.stApp .st-key-battle_panel {border-top:4px solid var(--spruce);gap:.7rem}
+
 .stApp .tactic-header {display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
 .stApp .tactic-header strong {font-size:1.2rem;font-weight:850;color:#143f33}
 .stApp .tactic-header span {font-size:.875rem;color:var(--muted)}
@@ -257,10 +165,7 @@
  .stApp .st-key-main_nav label[data-testid=stRadioOption] {min-height:48px;padding:.2rem 0 .4rem;gap:.2rem}
  .stApp .st-key-main_nav label[data-testid=stRadioOption] p {white-space:nowrap!important;font-size:.875rem!important;letter-spacing:-.04em}
  .stApp .st-key-main_nav label[data-testid=stRadioOption] > div {padding:0!important;margin:0!important}
- .stApp .st-key-full_scene .flight-panorama {height:110px;--bird-size:90px}
- .stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:1.44rem!important}
- .stApp .st-key-full_scene .flight-scene-heading .scene-deck {margin-top:.2rem!important}
- .stApp .st-key-full_scene .flight-scene {margin-bottom:0}
+
  .stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-event_highlight,.priority-main) {padding:.85rem;border-radius:16px}
  .stApp .st-key-battle_panel {gap:.6rem}
  .stApp .st-key-battle_panel label[data-testid=stRadioOption] p {font-size:.9rem!important;letter-spacing:-.02em}
@@ -287,7 +192,6 @@
 .stApp :is(.st-key-battle_panel,.st-key-profile_nav) label[data-testid=stRadioOption] [data-testid=stMarkdownContainer] {margin:0;padding:0}
 .stApp .st-key-battle_panel label:focus-within:not(:has(:focus-visible)) {outline:0}
 .stApp .tactic-header,.stApp .battle-advice,.stApp .event-strip {margin-bottom:.65rem}
-.stApp .st-key-full_scene .flight-scene {margin-bottom:.75rem}
 .stApp .st-key-battle_panel .st-key-battle_links {margin-top:.3rem}
 .stApp .st-key-event_links {padding-top:.55rem}
 .stApp .event-verdict {margin-bottom:.7rem}
@@ -369,7 +273,7 @@
   .stApp .st-key-battle_panel label[data-testid=stRadioOption] p {font-size:clamp(.875rem,3.9vw,.96rem)!important}
   .stApp .tactic-header {margin-bottom:.45rem}
   .stApp .battle-advice {margin-bottom:.5rem}
-  .stApp .st-key-full_scene .flight-scene {margin-bottom:.5rem}
+
   .stApp .st-key-transfer_tool {padding:.7rem}
   .stApp .st-key-transfer_tool input {padding-inline:.4rem}
   .stApp .st-key-profile_nav label[data-testid=stRadioOption] p {font-size:.9375rem!important;white-space:nowrap;}
@@ -389,87 +293,220 @@
   .stApp .st-key-profile_nav label[data-testid=stRadioOption] p {font-size:.875rem!important}
 }
 
-/* Shared navigation, search and decision screens. */
+/* Adventure handbook. The action icons are decorative, the controls stay native. */
 .stApp {
-  --spruce:#0e564b;--accent-deep:#0b4038;
-  --muted:#4b635e;--line:#d7e4dc;--leaf:#e5f3eb;
-  background:linear-gradient(#fcfdf8 0,#f4f8f5 36rem,#f4f8f5) fixed!important;
+  --ink:#483328;--muted:#695b4e;--line:#e9dac2;--leaf:#e1f6e9;
+  --spruce:#116352;--accent:#165e51;--accent-deep:#0d473c;--wash:#fff6e4;
+  --edge:#69452f;--honey:#ffdb69;--shade:#dbbd8c;
+  --card:0 4px 0 #e9d8b9,0 7px 12px #9d71240c;
+  background:radial-gradient(#e8c78866 .92px, transparent 1.2px) 0 0 / 18px 18px,
+             linear-gradient(#fff9e8,#fff8eb 40rem,#fff8e9) fixed!important;
 }
-.stApp .block-container {padding-top:.8rem}
-.stApp .masthead {padding:0;transform:translateY(-.35rem)}
-.stApp .masthead-edition {display:flex;flex-direction:row;align-items:center;gap:.5rem;padding-right:.7rem;font-size:.875rem;font-weight:550}
-.stApp .masthead-edition::before {content:"";width:.48rem;height:.48rem;border-radius:50%;background:#27886b}
-.stApp .st-key-ask_guide button {background:#fff!important;border-color:#aac7bc!important}
-.stApp .st-key-main_nav {background:#fff;border:1px solid #d5e2db;box-shadow:0 3px 9px #10372e06;padding:4px;border-radius:16px;margin-bottom:.15rem}
-.stApp .st-key-main_nav label[data-testid=stRadioOption] {border:0;border-radius:12px;min-height:42px}
-.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:checked) {background:var(--spruce);box-shadow:0 2px 4px #12342d15}
-.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:checked) p {color:white!important}
-.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:checked)::before {filter:drop-shadow(0 0 1px #fff)}
-.stApp .st-key-main_nav label[data-testid=stRadioOption] p {max-width:none}
-.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:focus-visible) {outline:3px solid #ce7916;outline-offset:1px}
+.stApp .block-container {padding-top:.7rem}
+.stApp [data-testid=stHeader] {background:transparent}
+.stApp [data-testid=stMainBlockContainer]>[data-testid=stVerticalBlock] {gap:1.05rem}
+/* Streamlit subtracts a paragraph margin even when the child is a custom block. */
+.stApp [data-testid=stMarkdownContainer]:has(>:is(.flight-scene,.event-strip,.masthead,.tactic-header,.battle-advice)) {margin-bottom:0}
+.stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-launch_scan,.st-key-launch_gifts,.st-key-fast_read) button>div {
+  width:auto;min-width:0;
+}
+.stApp .masthead {padding:0;transform:none}
+.stApp .st-key-site_header [data-testid=stColumn]:last-child {flex:0 0 118px!important}
+.stApp .masthead-brand {gap:.8rem}
+.stApp .brand-mark {
+  display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;
+  border:2px solid var(--edge);background:#ffdf73;box-shadow:inset 0 0 0 3px #fff7c8,0 2px 0 #d8ac6a;
+}
+.stApp .brand-mark svg {width:62px;height:auto;flex:none;filter:drop-shadow(0 1px white)}
+.stApp .brand-title {font-weight:900;font-size:1.45rem;color:var(--ink);letter-spacing:.025em}
+.stApp .masthead-edition {display:flex;flex-direction:row;align-items:center;gap:.5rem;padding-right:.7rem;font-size:.875rem;font-weight:600}
+.stApp .masthead-edition::before {content:"";width:.55rem;height:.55rem;border-radius:50%;background:#41b798;box-shadow:0 0 0 4px #dff2cf}
+.stApp .st-key-ask_guide button {
+  border:2px solid var(--edge)!important;background:#ffdb72!important;
+  min-height:44px!important;border-radius:25px!important;padding:.2rem .38rem!important;gap:.35rem;
+  box-shadow:inset 0 3px #fff0a8,0 3px var(--edge)!important;
+}
+.stApp .st-key-ask_guide button p {color:var(--ink)!important;white-space:nowrap!important}
+.stApp .st-key-ask_guide button::before {
+  content:"";width:1.5rem;height:1.5rem;flex:none;background:url("icon-ask.svg") center/contain no-repeat;
+}
+.stApp .st-key-main_nav {
+  background:#fffefa;border:2px solid #946840;box-shadow:0 3px #dabb88;
+  padding:4px;border-radius:22px;margin:0;
+}
+.stApp .st-key-main_nav label[data-testid=stRadioOption] {
+  border:0;border-radius:16px;min-height:46px;gap:.45rem;padding:.32rem .14rem;
+}
+.stApp .st-key-main_nav label[data-testid=stRadioOption]::before {width:1.82rem;height:1.82rem;flex:0 0 1.82rem}
+.stApp .st-key-main_nav label[data-testid=stRadioOption] p {font-weight:750;max-width:none;color:#624738}
+.stApp .st-key-main_nav label[data-testid=stRadioOption]:hover {background:#fff2d2}
+.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:checked) {
+  background:var(--honey);box-shadow:inset 0 -3px #f1b341,inset 0 0 0 1.5px #cf8735;
+}
+.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:checked) p {color:#412d20!important;font-weight:850}
+.stApp .st-key-main_nav label[data-testid=stRadioOption]:has(input:focus-visible) {outline:3px solid #176958;outline-offset:0}
 .stApp .st-key-guide_search_panel:has(.st-key-full_scene) {position:relative;gap:0;margin:0}
-.stApp .st-key-full_scene .flight-scene {margin:0 0 1rem}
-.stApp .st-key-full_scene .flight-panorama {height:12.3rem;border-radius:18px}
-.stApp .st-key-full_scene .flight-scene-heading {top:15%;transform:none;left:3.5%}
-.stApp .st-key-full_scene .flight-scene-heading .scene-deck {margin:.43rem 0 0!important}
-.stApp .st-key-full_scene .flight-bird {top:2%;left:46%;--flight-distance:calc(44cqw - var(--bird-size))}
+.stApp .st-key-full_scene .flight-scene {margin:0}
+.stApp .st-key-full_scene .flight-panorama {
+  height:clamp(12.5rem,21vw,14rem);border-radius:26px;border:2px solid var(--edge);
+  background:#b3edfa url("kite-valley.svg") center/100% 100% no-repeat;
+  box-shadow:0 4px var(--shade),inset 0 0 0 3px #fffdf68a;
+}
+.stApp .st-key-full_scene .flight-panorama::after {
+  display:block;inset:0 2.5% 0 auto;width:45%;height:100%;border-radius:0;
+  background:url("kite-expedition.svg") center bottom/contain no-repeat;z-index:2;
+}
+.stApp .st-key-full_scene .flight-bird {
+  top:6%;left:39%;--bird-size:clamp(64px,8vw,92px);--flight-distance:13cqw;
+}
+.stApp .st-key-full_scene .flight-scene-heading {top:13%;transform:none;left:4.25%;max-width:49%}
+.stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {
+  font-size:clamp(2rem,4.2vw,3.3rem)!important;letter-spacing:.023em;line-height:1.22!important;
+  color:#513329;font-weight:950;-webkit-text-stroke:.14em #fffef0;paint-order:stroke fill;
+  filter:drop-shadow(0 .075em 0 #e6a454);white-space:nowrap;
+}
+.stApp .st-key-full_scene .flight-scene-heading .scene-deck {
+  margin:.78rem 0 0!important;color:#5a3d2c;font-weight:700;font-size:1rem;
+  text-shadow:0 1px #fff9d6,1px 0 #fff9d6;max-width:none;
+}
 .stApp .st-key-guide_search_panel:has(.st-key-full_scene) .st-key-home_guide_search {
-  position:absolute;z-index:4;bottom:1.5rem;left:3.5%;width:48%!important;
+  position:absolute;z-index:4;bottom:1.7rem;left:4%;width:44%!important;
 }
-.stApp .st-key-guide_search_panel [data-testid=stTextInput] [data-baseweb=input] {
-  border:1px solid #96b5a9!important;box-shadow:0 4px 12px #193b3212;border-radius:12px!important;
+.stApp .st-key-guide_search_panel [data-testid=stTextInput] :is([data-baseweb=input],[data-testid=stTextInputRootElement]) {
+  border:2px solid #866043!important;box-shadow:0 3px #95652952;
+  border-radius:28px!important;min-height:48px;padding-inline:.6rem;background:white;
 }
-.stApp .st-key-guide_search_panel [data-testid=stTextInput] [data-baseweb=input]:focus-within {outline:2px solid var(--spruce)}
-.stApp .st-key-field_actions {gap:.75rem;align-items:stretch}
-.stApp .st-key-field_actions:has(.st-key-priority_gift) {display:grid;grid-template-columns:1.15fr 1fr;align-items:center}
+.stApp .st-key-guide_search_panel [data-testid=stTextInput] input::placeholder {color:#77665b;opacity:1}
+.stApp .st-key-guide_search_panel [data-testid=stTextInput] :is([data-baseweb=input],[data-testid=stTextInputRootElement]):focus-within {outline:3px solid var(--spruce);outline-offset:1px}
+.stApp .st-key-field_actions {gap:1rem;align-items:stretch}
+.stApp .st-key-field_actions:has(.st-key-priority_gift) {display:grid;grid-template-columns:1.3fr 1fr;align-items:center}
 .stApp .st-key-field_actions>* {min-width:0}
-.stApp .st-key-field_actions .st-key-scan_and_gifts button {min-height:4rem!important;border-radius:13px!important}
-.stApp .st-key-field_actions .st-key-launch_scan button {background:#0e564b!important;border-color:#0e564b!important;color:#fff!important}
-.stApp .st-key-field_actions .st-key-launch_scan button:hover {background:#0b423a!important}
-.stApp .st-key-field_actions .st-key-launch_scan button :is(p,span) {color:white!important}
-.stApp .st-key-field_actions .st-key-launch_gifts button {background:#ffebbe!important;border-color:#edcc89!important}
-.stApp .st-key-field_actions .st-key-launch_gifts button:hover {background:#ffe2a2!important}
-.stApp .st-key-field_actions .st-key-launch_handoff button {background:#fff!important;border-color:#a7cbbc!important}
-.stApp .st-key-field_actions .st-key-launch_handoff button:hover {background:#ebf7f0!important}
-.stApp .st-key-launch_handoff button p {font-weight:750!important;color:#10594e!important}
-.stApp .st-key-scan_and_gifts button p {white-space:nowrap}
-@media(max-width:420px){
-  .stApp .st-key-scan_and_gifts [data-testid=stHorizontalBlock]{gap:.35rem!important}
-  .stApp .st-key-field_actions .st-key-scan_and_gifts button {flex-direction:column!important;gap:3px!important;padding:7px 3px!important}
-  .stApp .st-key-scan_and_gifts button p{font-size:.875rem!important}
+.st-key-launch_scan {--tile:#8ae2be;--ledge:#5fbd9d;--symbol:url("icon-scan.svg")}
+.st-key-launch_gifts {--tile:#ffdb78;--ledge:#f4ae43;--symbol:url("icon-gifts.svg")}
+.st-key-launch_handoff {--tile:#b9e2ff;--ledge:#83bae9;--symbol:url("icon-handoff.svg")}
+.stApp .st-key-field_actions .st-key-scan_and_gifts button {
+  min-height:4.15rem!important;border-radius:18px!important;gap:.52rem!important;
+  padding:.4rem .15rem!important;background:var(--tile)!important;border:2px solid var(--edge)!important;
+  box-shadow:inset 0 4px #ffffff60,inset 0 -4px var(--ledge),0 3px 0 var(--edge)!important;
 }
-.stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-event_highlight,.priority-main,.st-key-profile_nav,.st-key-profile_editor,.st-key-onboarding) {
-  background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 15px #193b3206;
+.stApp .st-key-field_actions .st-key-scan_and_gifts button p {
+  font-weight:850!important;font-size:1.05rem!important;color:#432f26!important;white-space:nowrap;
 }
-.stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-profile_editor,.st-key-onboarding) {padding:1.25rem}
+.stApp :is(.st-key-launch_scan,.st-key-launch_gifts,.st-key-launch_handoff) button::before {
+  display:block;content:"";flex:none;width:1.75rem;height:1.75rem;background:var(--symbol) center/contain no-repeat;
+}
+.stApp .st-key-field_actions .st-key-scan_and_gifts button::before {width:2.35rem;height:2.35rem}
+/* The previous screenshot helper can persist during a rolling cloud update. */
+.stApp .st-key-launch_scan button [data-testid=stIconMaterial] {display:none}
+.stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-fast_read) button {
+  transition:transform .15s,filter .15s;
+}
+@media(hover:hover) {
+  .stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-fast_read) button:hover {transform:translateY(-2px);filter:brightness(1.04)}
+}
+.stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-fast_read) button:active {transform:translateY(2px)}
+.stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-fast_read) button:focus-visible {outline:3px solid #176958!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce) {
+  .stApp :is(.st-key-ask_guide,.st-key-scan_and_gifts,.st-key-fast_read) button {transform:none!important;transition:none}
+}
+.stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-event_highlight,.priority-main,.st-key-profile_nav,.st-key-profile_editor,.st-key-onboarding,.st-key-guide_dialog,.st-key-priority_intake,.st-key-route_toolbar,.st-key-article_rail) {
+  background:#fffefb;border:2px solid #d1ad82;border-radius:22px;box-shadow:var(--card);
+}
+.stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-profile_editor,.st-key-onboarding) {padding:1.18rem 1.28rem}
 .stApp .st-key-mission_layout [data-testid=stHorizontalBlock]:has(.st-key-battle_panel) {gap:1rem!important}
-.stApp .st-key-battle_panel {gap:.72rem}
-.stApp .tactic-header {margin:0 0 1rem}
-.stApp .tactic-header strong {display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:1.22rem}
-.stApp .tactic-header strong::before {content:"";height:1.05em;width:4px;border-radius:3px;background:#15836a}
+.stApp .st-key-battle_panel {gap:.8rem}
+.stApp .tactic-header {margin:0}
+.stApp .tactic-header strong,.stApp .st-key-event_highlight .event-strip strong {
+  display:flex;align-items:center;gap:.46rem;color:var(--ink);font-size:1.25rem;font-weight:850;
+}
+.stApp .tactic-header strong::before,.stApp .st-key-event_highlight .event-strip strong::before {
+  content:"";height:2rem;width:2rem;flex:none;background:var(--badge) center/contain no-repeat;
+}
+.stApp {--badge:url("icon-upgrade.svg")}
+.st-key-battle_panel {--badge:url("icon-tactics.svg")}
+.st-key-fast_read {--badge:url("icon-tools.svg")}
+.st-key-event_highlight {--badge:url("icon-event.svg")}
 .stApp .st-key-battle_panel label[data-testid=stWidgetLabel] {gap:.5rem;align-items:center;margin-bottom:.32rem}
-.stApp .st-key-battle_panel label[data-testid=stWidgetLabel] p {font-size:.9rem;color:#395b52;font-weight:700}
-.stApp .st-key-battle_panel label[data-testid=stWidgetLabel]::before {content:"1";display:grid;place-items:center;font-size:.875rem;border-radius:50%;width:1.3rem;height:1.3rem;color:#0e594a;background:#e5f3ed;font-weight:800}
+.stApp .st-key-battle_panel label[data-testid=stWidgetLabel] p {font-size:.95rem;color:#574332;font-weight:750}
+.stApp .st-key-battle_panel label[data-testid=stWidgetLabel]::before {
+  content:"1";display:grid;place-items:center;font-size:.875rem;border-radius:50%;
+  width:1.35rem;height:1.35rem;color:#663c1e;background:#ffe18a;font-weight:850;
+}
 .stApp .st-key-battle_issue label[data-testid=stWidgetLabel]::before {content:"2"}
-.stApp .st-key-battle_mode label:has(input:checked) {background:var(--spruce)}
-.stApp .st-key-battle_issue label:has(input:checked) {background:#e2f4ec;border-color:#418775}
-.stApp .battle-advice {margin:0 0 .85rem;padding:1rem 1.05rem;background:#eff8f3;border-radius:14px}
-.stApp .battle-advice h2 {margin:0 0 .35rem!important;color:#0e5044}
-.stApp .battle-advice p.tactic-stop {border-radius:0;padding:.6rem 0 0!important;margin:.6rem 0 0!important;border-top:1px solid #ccdfd6;background:transparent}
-.stApp .st-key-event_highlight {padding:1.1rem 1.25rem;background:linear-gradient(110deg,#fffaee,#fffefa);border-color:#eddcb6;gap:.4rem}
+.stApp .st-key-battle_mode [role=radiogroup] {background:#f4eddf}
+.stApp .st-key-battle_panel label[data-testid=stRadioOption] {min-height:44px}
+.stApp .st-key-battle_mode label[data-testid=stRadioOption] p {color:#574332}
+.stApp .st-key-battle_mode label[data-testid=stRadioOption]:has(input:checked) {background:var(--spruce);box-shadow:inset 0 -3px #0d493d}
+.stApp .st-key-battle_mode label[data-testid=stRadioOption]:has(input:checked) p {color:#fff}
+.stApp .st-key-battle_issue label[data-testid=stRadioOption] {
+  border:1.5px solid #d7c5ad;background:#fff;
+}
+.stApp .st-key-battle_issue label[data-testid=stRadioOption]:has(input:checked) {
+  background:#d7f6e7;border-color:#287562;box-shadow:inset 0 0 0 1px #287562;
+}
+.stApp .battle-advice {margin:0;padding:1rem 1.05rem;background:#eef9ec;border:1px solid #c5e6cc;border-radius:16px}
+.stApp .battle-advice h2 {margin:0 0 .35rem!important;color:#104f41}
+.stApp .battle-advice p.tactic-stop {padding:.6rem 0 0!important;margin:.6rem 0 0!important;border-top:1.5px dashed #a6c3a3;background:transparent;border-radius:0}
+.stApp .tactic-stop b {background:#ffdfaf;color:#753610;padding:0 .42rem;border-radius:8px}
+.stApp :is(.st-key-event_links,.st-key-battle_links) button {
+  padding-inline:.4rem!important;border:1.5px solid #c9af8c!important;box-shadow:0 2px #ddc8aa!important;
+  border-radius:13px!important;min-height:46px!important;background:white;
+}
+.stApp :is(.st-key-event_links,.st-key-battle_links) button p {white-space:normal!important;overflow:visible!important;line-height:1.4!important;font-weight:750!important}
+.stApp .st-key-battle_links .st-key-start_upgrade button {border:1.5px solid #114c3f!important;box-shadow:0 2px #113d34!important}
+.stApp .st-key-event_highlight {padding:1rem 1.2rem;background:#fff6d9;border-color:#d8a55f;gap:.35rem}
 .stApp .event-strip {margin:0}
-.stApp .st-key-event_highlight .event-strip>div {display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
-.stApp .st-key-event_highlight .event-strip span {font-size:.875rem}
-.stApp .st-key-event_links button {min-height:44px!important;border-radius:11px!important}
-.stApp .st-key-event_links .st-key-start_event button {background:#ffedc7!important;border-color:#eacb8c!important}
-.stApp .st-key-event_highlight .event-strip p {margin:.5rem 0 .55rem!important;color:#584c38}
-.stApp .st-key-fast_read {gap:.65rem}
-.stApp .st-key-fast_read button {min-height:51px!important;background:#f6f9f7!important}
-.stApp .st-key-fast_read button:hover {background:#e9f4ee!important}
+.stApp .st-key-event_highlight .event-strip>div {display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap}
+.stApp .st-key-event_highlight .event-strip span {font-size:.875rem;color:#7c3d13;font-weight:750}
+.stApp .st-key-event_links {padding-top:.35rem}
+.stApp .st-key-event_links .st-key-start_event button {background:#ffdf7d!important;border-color:#be853d!important}
+.stApp .st-key-event_highlight .event-strip p {margin:.55rem 0 .3rem!important;color:#58412c}
+.stApp .st-key-fast_read {gap:.7rem}
+.stApp .st-key-fast_read button {
+  min-height:51px!important;background:#fffcf3!important;border:1.5px solid #e5d4b9!important;
+  box-shadow:0 2px #ebdcc1!important;border-radius:13px!important;
+}
+.stApp .st-key-fast_read button::before {width:1.82rem;height:1.82rem}
+.stApp .st-key-fast_read button p {color:#543b29!important}
+.stApp .st-key-fast_read button:hover {border-color:#c79653!important;background:#fff6d7!important}
+.stApp .st-key-mission_layout [data-testid=stVerticalBlock]:has(>.st-key-event_highlight) {gap:1rem}
+.stApp [data-testid=stExpander] details {border:1.5px solid #e0c9a7;border-radius:16px;background:#fffef9}
+.stApp [data-testid=stExpander] summary p {color:var(--ink)}
+.stApp :is(.st-key-scan_upload [data-testid=stFileUploaderDropzone],.guide-verdict,.action-brief,.event-verdict,.intake-result,.guide-reply) {
+  background:#e7f8ea;border-color:#aad7b8;color:#174f3e;border-radius:17px;
+}
+.stApp .st-key-guide_dialog {border-top:4px solid #e8ad4b}
+.stApp .st-key-guide_dialog button p {
+  white-space:normal!important;overflow:visible!important;line-height:1.4!important;
+}
+.stApp .st-key-guide_dialog [class*="st-key-chat_sample_"] button {
+  background:#fff6df;border:1px solid #e5c790;padding:.36rem .22rem;
+}
+.stApp .st-key-guide_dialog [class*="st-key-chat_sample_"] button:hover {background:#ffedb0;border-color:#bd894a}
+.stApp .st-key-profile_nav {background:#fffcf5;padding:.35rem}
+.stApp .st-key-profile_nav label[data-testid=stRadioOption] {min-height:44px}
+.stApp .st-key-profile_nav label[data-testid=stRadioOption]:has(input:checked) {background:#ffefbd;border-color:#d59a3e}
+.stApp .st-key-profile_nav label[data-testid=stRadioOption]:has(input:checked) p {color:#623f22}
+.stApp .guide-table th {background:#ffedba;color:#523820}
+.stApp .guide-table tbody tr:nth-child(even) {background:#fffbf1}
 .stApp .st-key-event_navigation [data-testid=stHorizontalBlock] {flex-wrap:nowrap!important;gap:.6rem!important}
 .stApp .st-key-event_navigation [data-testid=stColumn] {min-width:0!important;flex:1 1 0!important}
 .stApp .st-key-event_navigation [data-testid=stColumn]:last-child {flex:0 0 9rem!important}
-.stApp .page-heading {color:var(--ink);font-size:1.85rem!important;line-height:1.35!important;margin:.25rem 0!important;padding:0!important}
+.stApp h1.page-heading {color:var(--ink);font-size:1.85rem!important;line-height:1.35!important;margin:.25rem 0!important;padding:0!important}
+.stApp :is(.st-key-event_navigation,.st-key-route_header,.st-key-profile_heading,.st-key-index_navigation) .page-heading {
+  display:flex;align-items:center;gap:.38rem;
+}
+.stApp :is(.st-key-event_navigation,.st-key-route_header,.st-key-profile_heading,.st-key-index_navigation) .page-heading::before {
+  content:"";width:1.18em;height:1.18em;flex:none;background:var(--badge) center/contain no-repeat;
+}
+.st-key-event_navigation {--badge:url("icon-event.svg")}
+.st-key-event_navigation:has(.st-key-gift_back) {--badge:url("icon-gifts.svg")}
+.st-key-profile_heading {--badge:url("icon-avatar.svg")}
+.st-key-index_navigation {--badge:url("icon-collection.svg")}
+.stApp .st-key-event_navigation :is(.st-key-launch_gifts,.st-key-gift_back) button {
+  padding-inline:.32rem!important;gap:.3rem!important;
+}
+.stApp .st-key-event_navigation :is(.st-key-launch_gifts,.st-key-gift_back) button p {white-space:nowrap!important}
 .stApp .page-deck {margin:0 0 .85rem!important;color:var(--muted)}
 .stApp .event-verdict {padding:1.15rem 1.3rem;margin:0 0 .9rem;background:#e7f5ee;border-color:#bcded0}
 .stApp .event-verdict strong {font-size:1.18rem;color:var(--spruce)}
@@ -481,45 +518,79 @@
 .stApp .st-key-scan_intro [data-testid=stMarkdown] p {margin:0 0 .75rem!important}
 .stApp :is(.st-key-profile_heading,.st-key-scan_intro) .st-key-launch_scan button {background:var(--spruce)!important;color:white!important}
 .stApp :is(.st-key-profile_heading,.st-key-scan_intro) .st-key-launch_scan button :is(p,span) {color:white!important}
-.stApp .st-key-profile_nav label[data-testid=stRadioOption]:has(input:checked) {background:#e6f4ee;border-left-color:#177961}
-.stApp :is([class*="st-key-latest_article_"],[class*="st-key-source_article_"]) {background:#fff;border:1px solid var(--line);border-radius:15px;padding:1rem;gap:.4rem}
+.stApp :is([class*="st-key-latest_article_"],[class*="st-key-source_article_"]) {background:#fffefb;border:1.5px solid #e2c7a4;border-radius:18px;box-shadow:0 3px #ebdabc;padding:1rem;gap:.4rem}
+.stApp .st-key-guide_directory [class*="st-key-topic_cover_"] {border:1.5px solid #dec19e;box-shadow:0 3px #edd9b7}
 .stApp .site-footer {padding-top:1rem;color:var(--muted)}
-@media(max-width:900px) {
-  .stApp .st-key-field_actions:has(.st-key-priority_gift) {grid-template-columns:1fr 1.1fr}
-  .stApp .st-key-full_scene .flight-panorama {height:11rem}
-  .stApp .st-key-full_scene .flight-scene-heading {top:12%}
-  .stApp .st-key-guide_search_panel:has(.st-key-full_scene) .st-key-home_guide_search {bottom:1rem;width:57%!important}
+@media(max-width:960px) {
+  .stApp .st-key-field_actions:has(.st-key-priority_gift) {grid-template-columns:1.15fr 1fr}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button {gap:.15rem!important;flex-direction:column}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button p {font-size:.9375rem!important}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button::before {width:1.85rem;height:1.85rem}
+  .stApp .st-key-full_scene .flight-scene-heading .scene-deck {font-size:.92rem}
+  .stApp .st-key-full_scene .flight-bird {left:39%;--flight-distance:10cqw}
+  .stApp .st-key-full_scene .flight-panorama::after {right:1%;width:48%}
+  .stApp .st-key-guide_search_panel:has(.st-key-full_scene) .st-key-home_guide_search {width:47%!important}
+  .stApp .st-key-mission_layout [data-testid=stHorizontalBlock]:has(.st-key-battle_panel) {gap:.95rem!important}
+  .stApp :is(.st-key-event_links,.st-key-battle_links) button p {font-size:.92rem!important}
 }
 @media(max-width:760px) {
+  .stApp .block-container {padding-top:.5rem}
+  .stApp [data-testid=stMainBlockContainer]>[data-testid=stVerticalBlock] {gap:.86rem}
   .stApp .masthead-edition {display:none}
-  .stApp .st-key-main_nav {padding:3px;border-radius:13px;margin:0}
+  .stApp .brand-mark {width:39px;height:39px}
+  .stApp .brand-mark svg {width:50px;height:auto}
+  .stApp .brand-title {font-size:1.22rem}
+  .stApp .st-key-main_nav {padding:3px;border-radius:18px;margin:0}
   .stApp .st-key-main_nav [role=radiogroup] {gap:1px!important}
-  .stApp .st-key-main_nav label[data-testid=stRadioOption] {min-height:49px;padding:.28rem 0;border-radius:10px}
+  .stApp .st-key-main_nav label[data-testid=stRadioOption] {min-height:53px;padding:.22rem 0 .3rem;border-radius:13px;gap:.1rem}
+  .stApp .st-key-main_nav label[data-testid=stRadioOption]::before {width:1.52rem;height:1.52rem;flex-basis:1.52rem}
   .stApp .st-key-main_nav label[data-testid=stRadioOption] p {font-size:clamp(.875rem,3.65vw,.93rem)!important}
-  .stApp .st-key-full_scene .flight-panorama {height:9.3rem;--bird-size:94px;border-radius:16px}
-  .stApp .st-key-full_scene .flight-scene-heading {top:12%;left:5%}
-  .stApp .st-key-full_scene .flight-scene-heading .scene-deck {margin-top:.15rem!important}
-  .stApp .st-key-full_scene .flight-bird {left:55%;--flight-distance:12cqw;top:0}
-  .stApp .st-key-guide_search_panel:has(.st-key-full_scene) .st-key-home_guide_search {bottom:.72rem;left:3.5%;width:93%!important}
-  .stApp .st-key-guide_search_panel [data-testid=stTextInput] [data-baseweb=input] {min-height:43px}
-  .stApp .st-key-field_actions:has(.st-key-priority_gift) {display:flex;flex-direction:column;align-items:stretch;gap:.5rem}
-  .stApp .st-key-field_actions .st-key-scan_and_gifts button {min-height:46px!important}
-  .stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-profile_editor,.st-key-onboarding,.st-key-event_highlight) {padding:.85rem;border-radius:15px}
-  .stApp .st-key-battle_panel {gap:.55rem}
+  .stApp .st-key-full_scene .flight-panorama {height:clamp(10.6rem,36vw,13.6rem);border-radius:20px;background-size:145% 100%;background-position:28% center}
+  .stApp .st-key-full_scene .flight-panorama::after {height:calc(100% - 3.64rem);width:51%;right:0;top:0}
+  .stApp .st-key-full_scene .flight-scene-heading {top:16%;left:4.8%}
+  .stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:clamp(1.3rem,6.15vw,2.4rem)!important}
+  .stApp .st-key-full_scene .flight-scene-heading .scene-deck {font-size:.875rem;margin-top:.5rem!important}
+  .stApp .st-key-full_scene .flight-scene-heading .scene-deck span {display:none}
+  .stApp .st-key-full_scene .flight-bird {left:26%;top:37%;--bird-size:48px;--flight-distance:10cqw}
+  .stApp .st-key-guide_search_panel:has(.st-key-full_scene) .st-key-home_guide_search {bottom:.69rem;left:3.5%;width:93%!important}
+  .stApp .st-key-guide_search_panel [data-testid=stTextInput] :is([data-baseweb=input],[data-testid=stTextInputRootElement]) {min-height:44px;height:46px;padding-inline:.25rem}
+  .stApp .st-key-field_actions:has(.st-key-priority_gift) {display:flex;flex-direction:column;align-items:stretch;gap:.8rem}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button {min-height:4.45rem!important;padding:.25rem .1rem .45rem!important;border-radius:16px!important}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button::before {width:2.05rem;height:2.05rem}
+  .stApp .st-key-field_actions .st-key-scan_and_gifts button p {line-height:1.3!important}
+  .stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-profile_editor,.st-key-onboarding,.st-key-event_highlight) {padding:.85rem;border-radius:18px}
+  .stApp .st-key-battle_panel {gap:.6rem}
   .stApp .st-key-battle_panel label[data-testid=stWidgetLabel] {display:none}
   .stApp .st-key-battle_panel .battle-advice {padding:.8rem}
+  .stApp .tactic-header {margin:0 0 .25rem}
+  .stApp .tactic-header strong,.stApp .st-key-event_highlight .event-strip strong {font-size:1.12rem;gap:.32rem}
   .stApp .tactic-header span {font-size:.875rem}
   .stApp .st-key-scan_intro {padding:.9rem}
   .stApp .st-key-scan_intro [data-testid=stHorizontalBlock] {gap:.85rem!important}
   .stApp .st-key-event_navigation [data-testid=stColumn]:last-child {flex-basis:7.5rem!important}
-  .stApp .page-heading {font-size:1.5rem!important}
+  .stApp h1.page-heading {font-size:1.5rem!important}
   .stApp .page-deck {font-size:.875rem!important}
 }
-@media(max-width:360px) {
-  .stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:1.18rem!important}
+@media(max-width:380px) {
+  .stApp .block-container {padding-inline:.58rem}
+  .stApp .st-key-ask_guide button p {font-size:.93rem!important}
+  .stApp .st-key-site_header [data-testid=stColumn]:last-child {flex-basis:110px!important}
+  .stApp .st-key-profile_nav label[data-testid=stRadioOption] p {letter-spacing:-.04em}
+  .stApp .st-key-profile_nav label[data-testid=stRadioOption] > div {padding:0!important}
+  .stApp .st-key-index_navigation h1.page-heading {font-size:1.25rem!important}
+  .stApp .st-key-guide_dialog [class*="st-key-chat_sample_"] button p {font-size:.875rem!important;letter-spacing:-.02em}
   .stApp .st-key-main_nav label[data-testid=stRadioOption] p {letter-spacing:-.08em}
-  .stApp .st-key-main_nav label[data-testid=stRadioOption]::before {display:none}
+  .stApp .st-key-full_scene .flight-panorama {height:9.8rem}
+  .stApp .st-key-full_scene .flight-bird {left:27%;--bird-size:44px}
+  .stApp :is(.st-key-battle_panel,.st-key-fast_read,.st-key-event_highlight) {padding:.68rem}
+  .stApp :is(.st-key-event_links,.st-key-battle_links,.st-key-fast_read) button {padding-inline:.15rem!important;gap:.15rem!important}
+  .stApp :is(.st-key-event_links,.st-key-battle_links,.st-key-fast_read) button p {font-size:.875rem!important}
+  .stApp .st-key-fast_read button::before {width:1.42rem;height:1.42rem}
+  .stApp .tactic-header span {letter-spacing:-.04em}
+}
+@media(max-width:319px) {
   .stApp .st-key-main_nav label[data-testid=stRadioOption] p {max-width:2.3em;white-space:normal!important;line-height:1.35!important}
+  .stApp .st-key-full_scene .flight-scene-heading .guide-hero-title {font-size:1.07rem!important}
 }
 @media(max-width:480px) {
   .stApp .st-key-onboarding [data-testid=stHorizontalBlock]:has([class*="setup_focus"]) {flex-direction:column!important;gap:.65rem!important}

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 462 246" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="spark" fill="#ffd14c" stroke="#71412b" stroke-width="2.4">
+      <path d="M0-15Q2-2 12 0Q2 2 0 15Q-2 2-12 0Q-2-2 0-15Z"/>
+    </g>
+    <g id="glass" stroke="#59372c" stroke-width="4">
+      <rect x="-30" y="-21" width="60" height="43" rx="18" fill="#f6a33f"/>
+      <rect x="-26" y="-19" width="52" height="35" rx="15" fill="#ffe477" stroke="none"/>
+      <rect x="-22" y="-14" width="44" height="28" rx="12" fill="#68d8d4" stroke-width="3"/>
+      <path d="M-19 6Q-23-14-6-12H10Q20-12 20 0Q4-7-19 6" fill="#43869a" stroke="none"/>
+      <path d="M-14 3l9-10M-5 5l10-11" stroke="#e4fffb" stroke-width="4.8"/>
+      <circle cx="13" cy="6" r="2.6" fill="white" stroke="none"/>
+    </g>
+    <g id="eye" stroke="none" fill="#422924">
+      <ellipse rx="8.2" ry="11.8"/><ellipse cx="-2.4" cy="-4" rx="3.1" ry="3.5" fill="white"/>
+      <circle cx="3.1" cy="5.1" r="1.6" fill="#e3986a"/>
+    </g>
+    <g id="bloom" stroke="#8a6a39" stroke-width="1.8" fill="#fffef3">
+      <path d="M0-6C-7-17-17-4-8 1C-17 8-3 16 0 7C5 18 16 6 8 1C17-5 6-16 0-6Z"/><circle r="4" fill="#ffcb43"/>
+    </g>
+    <g id="grass" stroke="#598044" stroke-width="2.4">
+      <path fill="#90cb58" d="M-31 8Q-37-12-16-4Q-20-30-2-11Q15-38 16-8Q40-18 27 9"/>
+      <path d="M-10 0l-3-3M-3 2l4-4M9-9l2-4" stroke="#eff685" stroke-width="3"/>
+    </g>
+  </defs>
+  <ellipse cx="241" cy="230" rx="201" ry="12" fill="#527732" opacity=".35"/>
+  <use xlink:href="#spark" transform="translate(97 67) scale(1.22)"/>
+  <use xlink:href="#spark" transform="translate(68 87) scale(.66)"/>
+  <use xlink:href="#spark" transform="translate(336 61) scale(.76)"/>
+  <use xlink:href="#grass" transform="translate(54 212) scale(1.25)"/>
+  <use xlink:href="#grass" transform="translate(412 217) scale(1.35)"/>
+  <g stroke="#54352b" stroke-width="4">
+    <!-- The red kite's satchel, rolled sleeping mat and windblown scarf. -->
+    <g transform="rotate(16 305 160)">
+      <rect x="271" y="125" width="64" height="90" rx="21" fill="#ba6037"/>
+      <rect x="305" y="157" width="33" height="40" rx="8" fill="#f3ac4a"/>
+      <path d="M306 171h30M316 176h8" stroke-width="3"/>
+      <rect x="268" y="115" width="74" height="33" rx="16" fill="#67c9a7"/>
+      <circle cx="327" cy="131" r="15" fill="#aeefbb"/><path d="M327 130q-1-5 4 0q3 9-6 7q-10-3-3-12" stroke-width="2.6"/>
+    </g>
+    <path fill="#ff7051" d="M273 148C314 115 339 128 361 105L354 124L374 128Q349 159 279 164Z"/>
+    <path fill="#d34331" d="M284 154Q340 160 359 130Q321 146 284 154" stroke="none"/>
+    <path d="M295 145q14-7 29-8" stroke="#ffe682" stroke-width="5"/>
+    <path fill="#c67545" d="M143 219Q101 193 161 145L253 130Q320 165 299 214Q275 240 143 219Z"/>
+    <ellipse cx="229" cy="217" rx="33" ry="14" fill="#ffad38"/>
+    <path d="M142 130Q152 173 220 177Q273 175 290 141L275 119Z" fill="#ed5035"/>
+    <path fill="#ff8560" d="M143 143Q199 170 260 148Q307 126 291 155Q239 197 147 160Z"/>
+    <path d="M231 163q19-2 35-11" stroke="#ffeb98" stroke-width="5"/>
+    <!-- Soft feathers and flying helmet. -->
+    <g transform="rotate(-5 209 105)">
+      <path d="M192 30Q159 1 201 20Q218-9 229 16Q266-6 243 36" fill="#fffbdf"/>
+      <path fill="#bf693f" d="M119 92Q126 23 209 22Q291 21 296 102L307 113L298 117Q319 146 283 151Q257 167 198 160Q118 157 117 121Q94 111 119 92Z"/>
+      <path fill="#fff8dc" stroke="none" d="M120 97Q128 74 160 76Q185 76 199 96Q242 53 281 100L295 117L286 120L296 128Q285 157 218 159Q128 158 119 126L111 113Z"/>
+      <path d="M126 126Q156 158 225 151Q269 150 286 138Q256 163 199 158Q145 156 126 126Z" stroke="none" fill="#ffddb2"/>
+      <path d="M119 102Q94 110 109 120L101 125Q105 142 128 136" fill="#fff8dc"/>
+      <path d="M272 111Q295 98 287 120L305 117Q309 135 280 140" fill="#fff8dc"/>
+      <path d="M108 92Q114 16 207 20Q296 17 300 101L281 103Q260 68 220 78Q202 79 192 90Q173 69 137 85L122 101Z" fill="#eb8535"/>
+      <path d="M116 83Q144 7 245 29Q275 39 290 81Q246 49 116 83Z" fill="#ffc84e" stroke="none"/>
+      <path d="M147 54q17-20 45-22" stroke="#fff09a" stroke-width="7"/>
+      <path d="M112 74Q197 14 297 73L301 90Q196 39 107 93Z" fill="#9c4e32"/>
+      <path d="M177 58q15-8 28 0" stroke-width="13"/>
+      <use xlink:href="#glass" transform="translate(145 63) rotate(-14)"/>
+      <use xlink:href="#glass" transform="translate(224 61) rotate(10)"/>
+      <path d="M264 76l12 4m-8 4l10 4" stroke="#ffd777" stroke-width="3"/>
+      <use xlink:href="#eye" transform="translate(154 111)"/>
+      <use xlink:href="#eye" transform="translate(226 111)"/>
+      <g fill="#ff9b81" stroke="none">
+        <ellipse cx="134" cy="125" rx="12" ry="7"/><ellipse cx="249" cy="125" rx="14" ry="7"/>
+      </g>
+      <path d="M130 123l-2 4m9-4l-2 4m110-4l-2 4m10-4l-2 4" stroke="#ffe0c9" stroke-width="2.4"/>
+      <path d="M177 123q11 27 24 0" fill="#ff784a" stroke-width="3.4"/>
+      <path d="M175 120Q184 104 201 118Q207 126 193 125Q168 129 175 120Z" fill="#ffbf34" stroke-width="3.4"/>
+      <path d="M182 118l5-2" stroke="#fff1ab" stroke-width="2.5"/>
+    </g>
+    <!-- A folded map with a trail, marker and destination. -->
+    <path fill="#ffebaa" d="M104 159L164 170L212 154L274 165L260 229L208 219L166 234L117 224Z"/>
+    <path fill="#f7ce7c" stroke="none" d="M165 172L210 157L206 217L167 231Z"/>
+    <path d="M164 173L166 229M212 157L208 215" stroke="#be8240" stroke-width="2.4"/>
+    <path d="M126 215Q120 195 146 198T182 186Q200 178 196 196T231 197L220 213L203 210L181 220L153 217Z" fill="#acda78" stroke="none"/>
+    <path d="M138 210C153 178 198 226 176 198C157 174 211 204 225 182" stroke="#935034" stroke-width="3" stroke-dasharray="4 6"/>
+    <path d="M223 173l13 15m-14-1l16-15" stroke="#e95c39" stroke-width="5"/>
+    <path d="M99 175Q95 152 119 168Q142 176 126 184Q130 195 119 196Q105 205 99 175Z" fill="#c57948"/>
+    <path d="M279 175Q311 185 279 205Q253 220 255 202Q236 201 251 190Q245 182 279 175Z" fill="#c57948"/>
+    <path d="M292 178q-18 13-32 16M103 169l15 7" stroke="#fbbd79" stroke-width="4"/>
+    <!-- A green sprout buddy. -->
+    <path d="M365 155Q347 116 317 129Q315 157 365 155ZM365 149Q395 147 399 112Q363 105 365 149Z" fill="#8acc60"/>
+    <path d="M366 156q-2-22 17-31" stroke="#53753d" stroke-width="3"/>
+    <path d="M316 195Q329 145 361 147Q399 144 413 197Q428 231 366 231Q302 234 316 195Z" fill="#83daba"/>
+    <path d="M318 197Q339 134 380 155Q400 165 406 195Q393 218 350 215Q317 213 318 197Z" fill="#b1f0bd" stroke="none"/>
+    <path d="M338 169l7-4" stroke="#fffde6" stroke-width="6"/>
+    <use xlink:href="#eye" transform="translate(341 188) scale(.58)"/>
+    <use xlink:href="#eye" transform="translate(378 188) scale(.58)"/>
+    <path d="M354 192q6 10 12 0" stroke-width="3.2"/>
+    <path d="M329 197h5m50 0h6" stroke="#ff9683" stroke-width="7"/>
+    <!-- Tiny mushroom. -->
+    <path d="M31 185Q37 137 77 148Q109 153 108 187Q108 203 68 198Q26 201 31 185Z" fill="#ff7964"/>
+    <path d="M42 184Q76 156 97 189Q108 222 72 222Q36 226 42 184Z" fill="#fff2d4"/>
+    <path d="M50 162l-4 5m37-5l4 4" stroke="#fff5d2" stroke-width="8"/>
+    <path d="M63 192v4m18-4v4m-12 6q3 4 6 0" stroke-width="4"/>
+  </g>
+  <use xlink:href="#grass" transform="translate(307 226) scale(.84)"/>
+  <use xlink:href="#bloom" transform="translate(302 215) rotate(-16)"/>
+  <use xlink:href="#bloom" transform="translate(431 198) scale(.9)"/>
+  <use xlink:href="#bloom" transform="translate(17 210) scale(.92)"/>
+  <use xlink:href="#spark" transform="translate(407 94) scale(.83)"/>
+  <use xlink:href="#spark" transform="translate(28 131) scale(.74)"/>
+</svg>

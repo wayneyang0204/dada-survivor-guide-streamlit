@@ -61,13 +61,22 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
 .filter:focus-visible{outline:2px solid #0d6153}
 .more{margin:12px auto 0;font-weight:700}
 .more:hover{background:#ecf6ef}
-.priority,.settled{min-height:64px;padding:8px 12px;background:#fff;border-radius:13px;border:1px solid #d2e2d8}
+.priority,.settled{
+ min-height:67px;padding:8px 12px;border-radius:16px;border:2px solid #d9a253;
+ background:repeating-linear-gradient(-45deg,#ffdc85 0 6px,#ffefb9 6px 12px) left/9px 100% no-repeat,#fffdf5;
+ box-shadow:inset 0 -3px #ffefcc;
+}
 .settled{display:grid;place-items:center;color:#4a685e;font-size:.9rem}
-.priority .summary{display:grid;gap:1px}
-.priority .go{font-size:.88rem;padding:10px 12px}
+.priority .summary{display:grid;gap:1px;flex:1;padding:0 8px;border-right:2px dashed #e7bd82}
+.priority .summary strong{color:#503625;font-weight:800;letter-spacing:.018em}
+.priority .date{color:#715432;font-size:.875rem;overflow-wrap:anywhere}
+.priority .go{font-size:.94rem;padding:9px 12px;background:#116352;border-radius:12px;box-shadow:inset 0 -3px #0d473c}
+.priority .go:hover{background:#0d473c}
 @container(max-width:420px){
- .priority{padding:7px 9px;min-height:58px}
- .priority .go{font-size:.81rem;padding:10px 8px}
+ .priority{padding:6px 9px;min-height:62px}
+ .priority .summary{padding-inline:6px}
+ .priority .date{font-size:.82rem}
+ .priority .go{font-size:.875rem;padding:9px}
  .settled{min-height:42px}
  .countdown{font-size:.85rem}
 }
@@ -115,8 +124,8 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
  background:#fff;border:1px solid #c7dcd1;border-radius:16px;padding:clamp(14px,2.4cqw,24px)
 }
 .account-bar{
- padding:10px 14px;margin-bottom:10px;background:linear-gradient(100deg,#e5f4ec,#f6faf5);
- border-color:#c1ddd0
+ padding:12px 14px;margin-bottom:14px;background:#fff5d5;
+ border:2px solid #d6ad77;box-shadow:0 3px #ead5af
 }
 .account-label{flex:1;min-width:0;justify-content:flex-start}
 .account-badge{
@@ -285,6 +294,15 @@ article.featured{background:linear-gradient(125deg,#fff 44%,#f0faf5);border-colo
 .handoff-meta span{font-variant-numeric:tabular-nums}
 .handoff input:focus-visible{outline:3px solid #c77913;outline-offset:2px}
 .handoff .go:disabled{opacity:.65;cursor:progress}
+.gifts :is(.account-editor,.finished,.handoff,.official,.confirm,article){
+ border:2px solid #dfc19a;box-shadow:0 3px #eddbbb;border-radius:18px;color:#483328;
+}
+.gifts article.featured{background:#fffefa;border-color:#d2a667}
+.gifts .featured .tag{background:#ffdf7d;color:#67380c;border-radius:16px}
+.gifts .featured strong{color:#56321d}
+.gifts .account-badge{background:#146451;box-shadow:0 0 0 3px #fff}
+.gifts .tabs,.gifts .handoff-tabs{background:#f7ecda;color:#503625}
+.gifts .tabs button[aria-pressed=true],.gifts .handoff-tabs button[aria-pressed=true]{background:#116352;color:white}
 .handoff-review{display:grid;max-height:285px;overflow:auto;background:#f0f8f3;border-radius:12px}
 .handoff-review>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:11px 14px}
 .handoff-review>div+div{border-top:1px solid #d3e6da}
