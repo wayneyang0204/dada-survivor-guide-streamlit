@@ -22,6 +22,13 @@ PET_SOURCE = "https://www.taptap.cn/moment/578920141585124521?group_id=338134"
 RESOURCES = ("收藏之心", "高級收藏之心", "傳奇收藏自選", "覺醒核心", "神器核心", "科技配件", "寵物材料")
 MODES = ("末世迴響", "遠征／月礦首領", "主線推關", "新版區域行動")
 STARS = ("未持有", "黃1", "黃2", "黃3", "黃4", "黃5", "紅1", "紅2", "紅3", "紅4", "紅5")
+# Shared by the upgrade planner and the item detail view. Values are per milestone.
+LEGENDARY_EFFECTS = {
+    "記憶編輯器": {3: "破壞者徽記低血量暴擊率上限＋20%", 5: "破壞者徽記低血量暴擊率上限＋20%",
+                  8: "暴擊傷害＋10%", 10: "破壞者徽記低血量傷害上限＋20%"},
+    "暗物質傀儡": {3: "無人機／雙生無人機飛彈單發傷害＋5%", 5: "無人機／雙生無人機飛彈單發傷害＋10%",
+                  8: "暴擊傷害＋10%", 10: "無人機／雙生無人機飛彈單發傷害＋15%"},
+}
 STOCK_LABELS = {"hearts": "收藏之心", "advanced_hearts": "高級收藏之心", "red_boxes": "傳奇收藏自選箱",
                 "awakening_cores": "覺醒核心", "s_shards": "主位S特工碎片", "relic_cores": "神器核心"}
 READY_STATES = ("現在可做", "材料已足")
@@ -411,8 +418,8 @@ def recommend(raw: dict, resource: str = "自動排序") -> dict:
         missing.append("進階典藏：第二套已進階格數與各格傳奇星數")
 
     if p["neck"] == "破壞者徽記" and p["memory"] is not None and p["memory"] < 10:
-        target = next(n for n in (3, 5, 8, 10) if p["memory"] < n)
-        effect = "破壞者徽記低血量暴擊率上限＋20%" if target <= 5 else "暴擊傷害＋10%" if target == 8 else "破壞者徽記低血量傷害上限＋20%"
+        target = next(n for n in LEGENDARY_EFFECTS["記憶編輯器"] if p["memory"] < n)
+        effect = LEGENDARY_EFFECTS["記憶編輯器"][target]
         steps.append(Step("memory", "傳奇收藏自選", f"記憶編輯器升到{STARS[target]}星", f"{STARS[target]}星",
             "你仍使用破壞者徽記；只列下一個有技能或暴傷效果的節點，不停在中間的面板星。",
             "到目標星數就停，再比較SS鞋套裝或其他缺口。", COLLECT_SOURCE, 90,
@@ -420,12 +427,12 @@ def recommend(raw: dict, resource: str = "自動排序") -> dict:
             caution="徽記專屬效果需要低血量條件；若暴擊率已達需求，黃三星／五星的優先性會下降。未計算你的實際增傷比例。",
             update={"memory": target}, quote_kind="collection"))
     if (p["drone_red"] or p["twin_drone"]) and p["dark_matter"] is not None and p["dark_matter"] < 10:
-        target = next(n for n in (3, 5, 8, 10) if p["dark_matter"] < n)
+        target = next(n for n in LEGENDARY_EFFECTS["暗物質傀儡"] if p["dark_matter"] < n)
         steps.append(Step("dark_matter", "傳奇收藏自選", f"暗物質傀儡升到{STARS[target]}星", f"{STARS[target]}星",
             "你的配置包含無人機；先追這個配件實際會用到的收藏節點。",
             "到這個節點先停，再看無人機傷害占比與其他收藏缺口。", COLLECT_SOURCE, 92,
             current=STARS[p["dark_matter"]],
-            effect="暴擊傷害＋10%" if target == 8 else f"無人機／雙生無人機飛彈單發傷害＋{5 if target == 3 else 10 if target == 5 else 15}%",
+            effect=LEGENDARY_EFFECTS["暗物質傀儡"][target],
             caution="單發飛彈增傷不是全帳號總傷害增幅；未把它與不同乘區硬換成同一分數。",
             update={"dark_matter": target}, quote_kind="collection"))
     if p["ss_boots"] and len(p["boot_stars"]) == 4 and min(p["boot_stars"]) < 3:

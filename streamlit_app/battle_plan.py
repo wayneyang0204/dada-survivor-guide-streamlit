@@ -6,7 +6,7 @@ from html import escape
 import re
 
 from next_step import MODES, FOCUSES
-from tech_routes import TECH_ROUTES, recorded_tech_energy
+from tech_routes import TECH_ROUTES, next_tech_effect, recorded_tech_energy
 from field_tools import elaine_pet_limit
 
 
@@ -208,6 +208,46 @@ def render_tactics(guides):
         st.caption(source + ("　·　重排會更新模式與問題" if profile else "　·　可略過角色資料"))
 
 
+def _floor(part, energy):
+    """Highest recorded effect still active. Below the first row, no floor is known."""
+    return max((n for n, _ in TECH_ROUTES[part]["milestones"] if n <= energy), default=None)
+
+
+def _threshold_summary(energies):
+    """Compare gaps, without treating the difference as transferable inventory."""
+    if any(energy is None for energy in energies.values()):
+        return []
+    lines, gaps = [], []
+    for part, energy in energies.items():
+        name = part.split("（")[0].removeprefix("雙生")
+        floor = _floor(part, energy)
+        current = f"{name} {energy:,}"
+        if floor is not None:
+            current += f"，保住 {floor:,} 檔" if floor < energy else "，剛好達標，別降能量"
+        else:
+            current += "，還沒到表內第一檔"
+        step = next_tech_effect(part, energy)
+        if "target" in step:
+            gap = step["gap"]
+            gaps.append((gap, name))
+            lines.append(f"{current}。距 {step['target']:,} 還差 {gap:,}（{step['effect']}）。")
+        else:
+            lines.append(f"{current}。已達表內最高檔。")
+    if not gaps:
+        title = "兩件都已達表內最高檔，先核對遊戲內的更高效果"
+    elif len(gaps) == 2 and gaps[0][0] == gaps[1][0]:
+        title = f"兩件距下一檔都差 {gaps[0][0]:,} 能量"
+    else:
+        gap, name = min(gaps)
+        title = f"先預覽{name}，距下一檔還差 {gap:,} 能量"
+    return [(title, "\n".join(lines))]
+
+
+def threshold_advice(profile: dict) -> list[tuple[str, str]]:
+    """Require two explicitly confirmed Twinborn forms, including when energy is zero."""
+    return _threshold_summary({part: recorded_tech_energy(profile, part) for part in TECH_ROUTES})
+
+
 def transfer_report(pairs):
     """Use observed before/after energy, never assume support energy transfers 1:1."""
     gains, losses, pending = [], [], []
@@ -222,8 +262,13 @@ def transfer_report(pairs):
                 gains.append(row)
             if after < n <= before:
                 losses.append(row)
-        next_point = next((n for n, _ in route["milestones"] if n > after), None)
-        pending.append(f"{name}距 {next_point:,} 還差 {next_point-after:,}" if next_point else f"{name}已到表內最高檔")
+        floor = _floor(part, before)
+        if floor is not None and after < floor:
+            # One refill restores all crossed effects, even after a multi-tier drop.
+            pending.append(f"{name}要保住原本的 {floor:,} 檔，還差 {floor-after:,} 能量，先補回再換。")
+        else:
+            next_point = next((n for n, _ in route["milestones"] if n > after), None)
+            pending.append(f"{name}距 {next_point:,} 還差 {next_point-after:,}" if next_point else f"{name}已到表內最高檔")
     verdict = ("有升也有降，先保留原配置做對照" if gains and losses else
                "會失去已有效果，先別換" if losses else
                "有新效果，先在同一首領試打" if gains else "沒有跨過表內門檻，先保留原配置")
@@ -233,9 +278,11 @@ def transfer_report(pairs):
 def render_transfer():
     import streamlit as st
     profile = st.session_state.get("player_profile", {})
-    if st.toggle("比較無人機與雷電換位前後", key="transfer_enabled"):
+    summary = st.container()
+    comparing = st.toggle("比較無人機與雷電換位前後", key="transfer_enabled")
+    pairs = {}
+    if comparing:
         st.caption("只適用雙生無人機態和雙生雷電態。請看遊戲換位預覽，填兩邊實際能量，不必先拆配件。")
-        pairs = {}
         for i, part in enumerate(TECH_ROUTES):
             left, right = st.columns(2, gap="small")
             name = part.split("（")[0]
@@ -243,9 +290,19 @@ def render_transfer():
             original = left.number_input(name + "原能量", min_value=0, max_value=1000000, value=saved, key=f"transfer_old_{i}_{saved}")
             preview = right.number_input(name + "換位後", min_value=0, max_value=1000000, value=None, key=f"transfer_new_{i}_{saved}")
             pairs[part] = (original, preview)
-        if any(None in pair for pair in pairs.values()):
-            st.caption("填完四個數字，就會列出增加與失去的效果。只做試算，不更改配置。")
-            return
+    if not comparing or any(None in pair for pair in pairs.values()):
+        advice = (_threshold_summary({part: before for part, (before, _) in pairs.items()})
+                  if comparing else threshold_advice(profile))
+        for title, body in advice:
+            with summary:
+                rows = "".join(f"<p>{escape(line)}</p>" for line in body.splitlines())
+                st.markdown(f'<section class="scenario-answer" aria-label="雙生諧振門檻">'
+                            f'<h3>{escape(title)}</h3>{rows}</section>', unsafe_allow_html=True)
+                st.caption("依別說筆記 2025 年收錄的技能門檻比較。先核對遊戲預覽，兩邊能量未必能等量交換。")
+        if comparing:
+            missing = sum(value is None for pair in pairs.values() for value in pair)
+            st.caption(f"再填 {missing} 個數字，就會列出得失與回補量。試算不更改配置。")
+    else:
         result = transfer_report(pairs)
         st.markdown("**" + result["verdict"] + "**")
         for row in result["losses"]:

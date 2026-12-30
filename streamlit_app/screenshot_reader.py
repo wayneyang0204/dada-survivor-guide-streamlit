@@ -1,9 +1,11 @@
 """Read an in-memory raster only. Model weights ship in the RapidOCR wheel."""
 from __future__ import annotations
 
+from collections import Counter
 from functools import lru_cache
 from io import BytesIO
 from threading import Lock
+from typing import NamedTuple
 
 MAX_COUNT = 8
 MAX_MB = 10
@@ -73,8 +75,71 @@ def star_hint(rgb, bounds):
     return ""
 
 
+class _Span(NamedTuple):
+    mid_y: float
+    left: int
+    right: int
+    height: int
+    text: str
+    score: float
+
+
+def _segments(line):
+    """Keep adjacent fragments together, measuring gaps in units of text height."""
+    groups = []
+    right = 0
+    for part in sorted(line, key=lambda p: p.left):
+        if not groups or part.left - right > 1.25 * min(part.height, groups[-1][-1].height):
+            groups.append([part])
+            right = part.right
+        else:
+            groups[-1].append(part)
+            right = max(right, part.right)
+    if len(groups) > 1:
+        # A separated preview / reward label must still exclude the whole row.
+        from screenshot_facts import normalize, SKIP
+        if SKIP.search(normalize(" ".join(p.text for group in groups for p in group))):
+            return []
+    return [_Span(g[0].mid_y, g[0].left, max(p.right for p in g), max(p.height for p in g),
+                  " ".join(p.text for p in g), min(p.score for p in g)) for g in groups]
+
+
+def _same_column(a, b):
+    overlap = min(a.right, b.right) - max(a.left, b.left)
+    return overlap >= .55 * min(a.right - a.left, b.right - b.left)
+
+
+class _Rows(list):
+    """Flat (text, score) rows for inspection, with isolated runs for parse_rows."""
+    def __init__(self, lines):
+        super().__init__()
+        self.blocks = []
+        anchors = []
+        previous = []
+        for line in lines:
+            spans = _segments(line)
+            # Never join two columns through one wide heading or a stray number.
+            links = [[idx for above, idx in previous
+                      if span.mid_y - above.mid_y <= 2.25 * max(span.height, above.height)
+                      and _same_column(above, span) and _same_column(anchors[idx], span)]
+                     for span in spans]
+            counts = Counter(idx for candidates in links for idx in candidates)
+            previous = []
+            for span, candidates in zip(spans, links):
+                if len(candidates) == 1 and counts[candidates[0]] == 1:
+                    idx = candidates[0]
+                else:
+                    idx = len(self.blocks)
+                    self.blocks.append([])
+                    anchors.append(span)
+                previous.append((span, idx))
+                row = (span.text, span.score)
+                self.append(row)
+                self.blocks[idx].append(row)
+
+
 def read_rows(image, result):
-    """Group same-baseline labels and split digits without joining unrelated columns."""
+    """Keep spatial boundaries so the parser's next-line rules stay inside a card."""
     import numpy as np
     import re
     if not result.txts:
@@ -89,19 +154,15 @@ def read_rows(image, result):
         if re.fullmatch(r"[★☆⭐✩✰✭✮✯* ]{1,6}", word):
             word = star_hint(rgb, (x, y, x2, y2))
             score = .65
-        if word:
-            parts.append((float((y+y2)/2), int(x), int(x2), int(y2-y), word, float(score)))
+        if word and x2 > x and y2 > y:
+            parts.append(_Span(float((y+y2)/2), int(x), int(x2), int(y2-y), word, float(score)))
     lines = []
     for part in sorted(parts):
-        if lines and abs(part[0] - lines[-1][0][0]) < .49*max(part[3],lines[-1][0][3]):
+        if lines and part.mid_y - lines[-1][0].mid_y < .49 * max(part.height, lines[-1][0].height):
             lines[-1].append(part)
         else:
             lines.append([part])
-    rows = []
-    for line in lines:
-        line.sort(key=lambda p:p[1])
-        rows.append((" ".join(p[4] for p in line), min(p[5] for p in line)))
-    return rows
+    return _Rows(lines)
 
 
 def recognize(data):

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 import next_step as engine
-from battle_plan import elaine_note
+from battle_plan import elaine_note, threshold_advice
 from quick_start import apply_fields
 from screenshot_facts import XENO, HEROES, STOCKS, GUN_SET, SHOE_SET, checked_inventory
 from tech_routes import TECH_ROUTES, next_tech_effect, recorded_tech_energy
@@ -154,14 +154,15 @@ def advice(p):
             add(name+"四件套", ("先補截圖確認" + "、".join(missing) if missing else
                                 "還缺黃 3 的是"+"、".join(low) if low else "四件均到黃 3，先停手") +
                 ("。冰甲要已啟用才有效。" if group==SHOE_SET else "。還要確認混沌融合技能已開。"))
-    hints = []
-    for part in TECH_ROUTES:
-        current = recorded_tech_energy(p,part)
-        result = next_tech_effect(part,current)
-        if result.get("target"):
-            hints.append((result["gap"], part.split("（")[0], result))
-    for gap,name,result in sorted(hints):
-        add(name + f"再補 {gap:,} 能量", f"距 {result['target']:,} 還差 {gap:,}，該檔為{result['effect']}。先看換位預覽，別讓另一件掉檔。")
+    paired = threshold_advice(p)
+    if paired:
+        tips.extend(paired)
+    else:
+        for part in TECH_ROUTES:
+            result = next_tech_effect(part, recorded_tech_energy(p, part))
+            if result.get("target"):
+                name = part.split("（")[0]
+                add(name + f"再補 {result['gap']:,} 能量", f"距 {result['target']:,} 還差 {result['gap']:,}，該檔為{result['effect']}。先看換位預覽，別讓另一件掉檔。")
     pet = inv.get("active")
     if p["pet_name"]=="幽暗之靈":
         n = p["pet_star"]

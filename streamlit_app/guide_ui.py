@@ -7,6 +7,7 @@ from urllib.parse import quote
 import streamlit as st
 
 import guide_content as content
+import collection_preview as collections
 from ui_art import TOPIC_ART, guide_icon
 from ui_interactions import flight_scene_markup, article_bookmark_markup, TOPIC_LABELS
 from data_engine import load_collectible_catalog
@@ -110,8 +111,9 @@ def return_to_guides(category: str) -> None:
     st.session_state["pending_navigation"] = page
 
 
-def open_collectible_catalog() -> None:
+def open_collectible_catalog(name: str = "") -> None:
     clear_article()
+    st.session_state["catalog_query"] = name
     st.session_state["資料分類"] = "收藏圖鑑"
     st.session_state["pending_navigation"] = "資料庫"
 
@@ -257,15 +259,34 @@ def render_catalog_matches(query: str, category: str) -> int:
         return 0
     matches = content.search_collectibles(load_collectible_catalog(), query)
     if matches:
+        item_preview = collections.matching_item(matches, query)
+        if item_preview and item_preview["name"] in collections.SUPPORTED:
+            collections.render_item(item_preview, "search")
         with st.expander(f"收藏名稱／期數 · {len(matches)} 件", expanded=True):
             for item in matches[:12]:
-                st.markdown(f"**{item['name']}**　{item['quality']} · 第{item['edition']}期 · #{item['id']}")
+                st.markdown(f"**{item['name']}**　{item['quality']} · {item['edition_label']} · #{item['id']}")
                 st.link_button("查外部效果表 ↗", item["link"])
             if len(matches) > 12:
                 st.caption("先列12件；縮小名稱或前往完整圖鑑。")
-            st.button("查完整收藏圖鑑", on_click=open_collectible_catalog)
-            st.caption("此區只核對名稱、品質與期數；外部效果表不等於本站升級推薦。")
+            st.button("查完整收藏圖鑑", on_click=open_collectible_catalog,
+                      args=(item_preview["name"] if item_preview else "",))
+            st.caption("外部效果表請對照遊戲版本，再決定是否升星。")
     return len(matches)
+
+
+def _choose_collectible(search_key: str, name: str) -> None:
+    st.session_state[search_key] = name
+
+
+def render_collectible_suggestions(items: list[dict], query: str, search_key: str) -> bool:
+    choices = content.suggested_collectibles(items, query)
+    if not choices:
+        return False
+    st.info("找不到相符的品名。可點選相近的收藏品重新查詢。")
+    for item in choices:
+        st.button(f"改查「{item['name']}」", key=f"{search_key}_suggest_{item['id']}",
+                  on_click=_choose_collectible, args=(search_key, item["name"]), width="stretch")
+    return True
 
 
 def asks_for_codes(query: str) -> bool:
@@ -299,7 +320,7 @@ def render_results(guides: list[dict], query: str, category: str, prefix: str) -
                 st.button(f'搜尋所有分類（另有 {counts}）', key=f'broaden_{prefix}',
                           on_click=change_search, args=(prefix,), width='stretch')
             st.button('清除搜尋', key=f'clear_{prefix}', on_click=change_search, args=(prefix, True), type='tertiary')
-    catalog_first = query.strip().isdigit()
+    catalog_first = query.strip().isdigit() or content.normalize(query) in collections.SUPPORTED
     catalog_count = render_catalog_matches(query, category) if catalog_first else 0
     if content.asks_for_event(query) and core:
         from live_events import render_updates
@@ -324,6 +345,10 @@ def render_results(guides: list[dict], query: str, category: str, prefix: str) -
         if outside or outside_catalog:
             st.info('目前分類沒有符合結果；其他分類有相符資料，可直接擴大搜尋。')
             return
+        if category in ("全部", "收藏典藏") and query.strip():
+            search_key = "home_guide_search" if prefix == "home_search" else "guide_query"
+            if render_collectible_suggestions(load_collectible_catalog(), query, search_key):
+                return
         st.info("沒有符合的結果。請改用物品名稱、別名或較短的關鍵字。")
         suggestions = content.suggested_guides(guides, query)
         if suggestions:

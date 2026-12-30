@@ -12,6 +12,8 @@ from screenshot_reader import recognize, MAX_COUNT, MAX_MB, TOTAL_MB, BadImage
 from screenshot_facts import CATEGORIES, category, reconcile, label, shown, choices
 from screenshot_plan import preview, default_reading, advice, readable
 
+SCAN_FORMAT = 2
+
 
 def close_scan():
     for key in list(st.session_state):
@@ -85,6 +87,8 @@ def choose_fact(key, candidates, default, widget):
     desc = label(key)
     if len(candidates)>1 or default is None:
         parts = [f"第 {page} 張看見{shown(key,v)}" for v,(_,page) in candidates.items()]
+        if key in ("main", "active"):
+            parts.append("選擇後才會更換" + ("主位" if key=="main" else "出戰寵物"))
         st.caption("，".join(parts))
     else:
         desc += f"　·　第 {candidates[default][1]} 張"
@@ -127,8 +131,12 @@ def recommendations(p, data):
     else:
         title = "還不足以排出升級順序"
         detail = "再加一張主位覺醒或科技諧振詳情。只有名稱時，無法比較升級缺口。"
+    status = "建議先做"
+    if primary and not zone and primary["status"] not in engine.READY_STATES:
+        status = {"先存資源":"先存材料，暫緩升級", "待核對材料":"先核對材料，再決定是否升級",
+                  "資料未齊":"先補齊資料"}.get(primary["status"], status)
     with st.container(key="scan_verdict"):
-        st.markdown(f'<div class="scan-kicker">{escape(MODE_NAMES[p["mode"]])}　·　建議先做</div>'
+        st.markdown(f'<div class="scan-kicker">{escape(MODE_NAMES[p["mode"]])}　·　{status}</div>'
                     f'<h3>{escape(title)}</h3><p>{escape(detail)}</p>',unsafe_allow_html=True)
         if not zone and primary:
             if primary.get("checks"):
@@ -167,17 +175,20 @@ def render_scan():
         limits = {"max_upload_size":MAX_MB} if "max_upload_size" in signature(st.file_uploader).parameters else {}
         files = st.file_uploader("選擇遊戲截圖", type=["png","jpg","jpeg","webp"], accept_multiple_files=True,
                                  key=upload_key, label_visibility="collapsed", **limits)
-    ids = tuple(f.file_id for f in files)
+    ids = (SCAN_FORMAT, *(f.file_id for f in files))
     if st.session_state.get("scan_ids") != ids:
+        if st.session_state.get("scan_ids", (None,))[:1] != (SCAN_FORMAT,):
+            st.session_state.pop("scan_results", None)
         st.session_state["scan_ids"] = ids
         st.session_state["scan_revision"] = st.session_state.get("scan_revision",0)+1
-    with st.expander("五類截圖怎麼拍", expanded=not files):
+    with st.expander("六類截圖怎麼拍", expanded=not files):
         for name,tip in zip(CATEGORIES,(
-            "主位和連攜特工的覺醒頁，保留名字與覺醒級數。",
+            "保留名字、覺醒級數與主位標記。只拍到名字時，可自行指定主位。",
             "點開身上穿的裝備。雙絕槍請保留永恆與虛空神鑄階數。",
             "點開單件，保留名稱及黃星、紅星。未解鎖的圖鑑頁先別傳。",
             "諧振詳情要有配件名、普通或雙生形態和當前能量。",
-            "截出戰寵物的詳情與覺醒星色。多隻時可選出戰對象。",
+            "保留出戰標記和覺醒星色。只拍到名字時，可自行指定出戰寵物。",
+            "拍載具詳情頁。目前只記錄名稱，不會判定主戰或後備。",
         )):
             st.markdown(f"**{name}**　{tip}")
         st.caption("只拍圖示、技能說明或升級預覽容易讀錯。請用原尺寸，每次最多 8 張。")
@@ -190,6 +201,9 @@ def render_scan():
     old = st.session_state.get("player_profile",{})
     found = [cat for cat in CATEGORIES if any(category(k)==cat for k in groups)]
     st.caption(f"辨識到 {len(found)} 類　"+"、".join(found))
+    mounts = [label(k) for k in groups if k.startswith("mount:")]
+    if mounts:
+        st.caption("載具　"+"、".join(mounts)+"。只記錄名稱，不影響衣服或出戰選擇。")
     mode = st.radio("你要打哪個模式",engine.MODES,format_func=MODE_NAMES.get,horizontal=True,key="scan_mode",width="stretch")
     values = {}
     uncertain, clear_items = [], []
@@ -197,7 +211,7 @@ def render_scan():
         default = default_reading(key,candidates,old)
         (uncertain if default is None else clear_items).append((key,candidates,default,f"scan_edit_{st.session_state['scan_revision']}_{i}"))
     if uncertain:
-        st.warning("下列項目不確定、有多個選擇或與原主位不同。點選正確值，留白會略過。")
+        st.info(f"請確認 {len(uncertain)} 項。留白就保留原設定。")
         for item in uncertain:
             values[item[0]] = choose_fact(*item)
     verdict = st.container()

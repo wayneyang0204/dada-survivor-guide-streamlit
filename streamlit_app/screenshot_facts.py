@@ -8,7 +8,8 @@ import unicodedata
 
 from data_engine import load_collectible_catalog
 
-CATEGORIES = ("角色", "裝備", "收藏品", "科技配件", "寵物")
+CATEGORIES = ("角色", "裝備", "收藏品", "科技配件", "寵物", "載具")
+MOUNTS = ("電動平衡車", "懸浮滑板", "幻影追逐者", "末日戰馬", "毀滅戰甲")
 HEROES = ("維納托", "塔洛莎", "伊狑", "楊大師", "金", "梅塔莉亞", "科萌", "凱蒂絲", "沃爾默")
 SUPPORT = ("哪吒", "伏爾坎", "洛基")
 XENO = ("幽暗之靈", "加肥貓", "咕咕雞", "卡皮", "噗噗豚")
@@ -17,7 +18,7 @@ GEAR = {
     "weapon": ("雙絕槍", "追光者", "破壞之力", "混亂之劍", "苦無", "棒球棍", "霰彈槍", "太刀"),
     "neck": ("破壞者徽記", "永恆項鍊", "神罰項鍊", "審判項鍊", "石之項鍊"),
     "gloves": ("月痕護腕", "破壞者手甲", "永恆手套", "虛空手套", "時尚手套"),
-    "armor": ("永虛戰甲", "永恆戰衣", "亡者風衣", "破壞者風衣", "毀滅戰甲"),
+    "armor": ("永虛戰甲", "永恆戰衣", "亡者風衣", "破壞者風衣"),
     "belt": ("星塵腰帶", "扭曲腰帶", "永恆腰帶", "破壞者腰帶"),
     "shoes": ("冰霜戰靴", "永恆戰靴", "破壞者具足", "能量跑鞋"),
 }
@@ -39,7 +40,7 @@ STOCKS = {
 ALIASES = {
     "維納託":"維納托","維託爾":"維納托","天文臺模型":"天文台模型","神祕":"神秘","伏爾甘":"伏爾坎","哪咤":"哪吒",
     "維托爾":"維納托","塔洛西婭":"塔洛莎","伊羚":"伊狑","雙生之槍":"雙絕槍","雙生槍":"雙絕槍",
-    "冰川戰靴":"冰霜戰靴","暗物質魁儡":"暗物質傀儡","水力推動腳蹼":"水動推力腳蹼",
+    "冰川戰靴":"冰霜戰靴","暗物質魁儡":"暗物質傀儡","水力推動腳蹼":"水動推力腳蹼","攜帶式機甲箱":"便攜式機甲箱",
     "時間軸魔術方":"時間線魔術方塊","項鏈":"項鍊","虛空神铸":"虛空神鑄","幽冥之魂":"幽暗之靈",
     "VENATO":"維納托","TALOXA":"塔洛莎","MASTER YANG":"楊大師","METALLIA":"梅塔莉亞",
     "UMBRAL SOUL":"幽暗之靈","TWIN LANCE":"雙絕槍","MURICA":"鷹鴿鴿","ELAINE":"伊狑","NEZHA":"哪吒",
@@ -72,6 +73,8 @@ def normalize(text):
 
 
 def category(key):
+    if key.startswith("mount:"):
+        return "載具"
     if key.startswith("hero:") or key in ("main", "awakening_cores", "s_shards"):
         return "角色"
     if key.startswith("pet:") or key == "active":
@@ -106,7 +109,7 @@ def shown(key, val):
 def choices(key):
     if key in GEAR:
         return GEAR[key]
-    if key in STOCKS or key.endswith("_energy"):
+    if key in STOCKS or key in ("drone_energy", "lightning_energy"):
         from next_step import FIELDS
         return range(FIELDS[key][1][1]+1)
     if key in ("weapon_e", "weapon_v"):
@@ -125,12 +128,20 @@ def choices(key):
         return (-1, *range(1,11))
     if key.startswith("tech:") and label(key) in TECH:
         return (-1,)
+    if key.startswith("mount:") and label(key) in MOUNTS:
+        return (-1,)
     return ()
 
 
 def checked_inventory(items):
     if not isinstance(items, dict) or len(items)>400:
         raise ValueError("截圖紀錄格式不符。")
+    # Older backups put a mount in the armor slot. Preserve only its name,
+    # without inferring ownership, active vehicle or an equipped armor piece.
+    if items.get("armor") == "毀滅戰甲":
+        items = dict(items)
+        items.pop("armor")
+        items.setdefault("mount:毀滅戰甲", -1)
     for key, value in items.items():
         if not isinstance(key, str) or len(key)>64:
             raise ValueError("截圖項目格式不符。")
@@ -147,11 +158,15 @@ def _names():
     lookup.update({n:"item:"+n for n in catalog()})
     lookup.update({n:key for key, values in GEAR.items() for n in values})
     lookup.update({n:"tech:"+n for n in TECH})
+    lookup.update({n:"mount:"+n for n in MOUNTS})
     return lookup, re.compile("|".join(map(re.escape, sorted(lookup, key=len, reverse=True))))
 
 
 def parse_rows(rows):
     """Only associate uniquely labelled values within this image, never across uploads."""
+    # Never use a neighbouring card for a following line, forge level or recipe.
+    if hasattr(rows, "blocks"):
+        return list(dict.fromkeys(fact for block in rows.blocks for fact in parse_rows(block)))
     names, pattern = _names()
     facts = []
     lines = [(normalize(text), score) for text,score in rows if text and score >= .55]
@@ -187,13 +202,16 @@ def parse_rows(rows):
             if key in GEAR:
                 add(key, name)
                 last = (key, name, i, score) if len(matches)==1 else None
-            elif key.startswith("tech:"):
+            elif key.startswith(("tech:", "mount:")):
                 add(key, -1)
+                last = None
             else:
                 hero = key.startswith("hero:")
-                if hero and name in HEROES and re.search(r"(主位(?:特工)?|主戰|出戰(?:中)?|使用中):?$",prefix):
+                # Only accept standalone role labels. "非主位" or a "設為出戰"
+                # button has the same suffix, but neither confirms the lineup.
+                if hero and name in HEROES and re.fullmatch(r"(主位(?:特工)?|主戰|出戰(?:中)?|使用中):?",prefix):
                     add("main",name)
-                if key.startswith("pet:") and re.search(r"(主戰|出戰)(?:寵物|中)?:?$",prefix):
+                if key.startswith("pet:") and re.fullmatch(r"(主戰|出戰)(?:寵物|中)?:?",prefix):
                     add("active",name)
                 expr = LEVEL if hero else STAR
                 level = expr.search(tail)
@@ -254,5 +272,8 @@ def reconcile(pages):
         if role not in grouped:
             for key, vals in list(grouped.items()):
                 if key.startswith(kind) and label(key) in allowed:
-                    grouped[role][label(key)] = max(vals.values())
+                    # A detail page proves the name, not the active lineup.
+                    # Keep it selectable without preselecting it as active.
+                    confidence, page = max(vals.values())
+                    grouped[role][label(key)] = (min(confidence, .78), page)
     return dict(grouped)

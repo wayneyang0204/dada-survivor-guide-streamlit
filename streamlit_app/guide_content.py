@@ -165,7 +165,7 @@ GUIDES = [
             {"condition": "暴擊已足，且沒有溢出暴擊轉換收益", "action": "先補目前主力技能／裝備對應的黃3、黃5，或有用的紅3暴傷。", "cost": "不要為了已不需要的＋5%暴率，硬把另一件從零升到紅3。", "stop": "跨過一個實際生效門檻就停；未使用的專屬裝備收藏先不追加。"},
         ],
         "sections": [
-            {"title": "紅3可補暴擊率的史詩收藏", "body": "這些都是黃色原生品質；紅3表示升星位置。下列不是固定總排行：同樣提供5%暴率時，先完成已接近門檻的收藏通常更省同類碎片。",
+            {"title": "紅3可補暴擊率的史詩收藏", "catalog_star": "紅3", "body": "這些都是黃色原生品質；紅3表示升星位置。下列不是固定總排行：同樣提供5%暴率時，先完成已接近門檻的收藏通常更省同類碎片。",
              "columns": ["收藏名稱", "期數", "紅3效果", "優先理由"], "rows": [
                  ["水動推力腳蹼（水力推動腳蹼）", "第5期", "暴擊率＋5%", "普通無人機還可利用黃3、黃5效果"],
                  ["超人類藥片", "第5期", "暴擊率＋5%", "接近紅3時可補；中間技能效果對應追光者"],
@@ -174,13 +174,13 @@ GUIDES = [
                  ["星軌乘客卡", "第8期", "暴擊率＋5%", "接近紅3時可補；裝備效果對應永恆項鍊"],
                  ["攜帶式機甲箱", "第8期", "暴擊率＋5%", "接近紅3時可補；裝備效果對應破壞者手甲"],
                  ["火元素之珠", "第9期", "暴擊率＋5%", "普通／雙生榴槤主力兼顧黃3、黃5"]]},
-            {"title": "腳蹼實際要停哪裡", "columns": ["星級", "效果", "何時值得追"], "rows": [
+            {"title": "腳蹼實際要停哪裡", "catalog_item": "水動推力腳蹼", "columns": ["星級", "效果", "何時值得追"], "rows": [
                 ["黃3", "普通無人機飛彈單發傷害＋3%", "普通無人機主力，且還沒跨此門檻"],
                 ["黃5", "普通無人機飛彈數量＋3%", "已黃3，仍用普通無人機"],
                 ["紅3", "暴擊率＋5%", "帳號仍有有效暴擊缺口"],
                 ["紅5", "飛彈數量＋5%、單發傷害＋5%", "前三個門檻完成後再比較，不自動一路升滿"]]},
             {"title": "兩件都想升時，怎麼選", "body": "假設你只缺5%暴率：腳蹼還在黃3，但克萊因瓶已紅2；先算兩者到紅3所缺的碎片，能用同一批自選箱時，優先完成成本較低的一件。若你正在用普通無人機，也把腳蹼沿途的技能效果納入比較。先完成一件，再重新算暴率。"},
-            {"title": "用榴槤：火元素之珠", "columns": ["星級", "該階效果", "適用"], "rows": [
+            {"title": "用榴槤：火元素之珠", "catalog_item": "火元素之珠", "columns": ["星級", "該階效果", "適用"], "rows": [
                 ["黃3", "技能傷害＋10%", "榴槤／鐵蒺藜及雙生形態"], ["黃5", "技能傷害＋13%", "同上；使用該技能再投入"],
                 ["紅3", "暴擊率＋5%", "帳號有有效暴擊缺口"]]},
             {"title": "史詩與傳奇自選分開花", "body": "星際躍遷矩陣圖紙、暗物質傀儡與記憶編輯器屬傳奇收藏。它們不能取代黃色自選箱的候選；先看箱子原生品質與可選期數，再看升星顏色。"},
@@ -307,7 +307,7 @@ def normalize(text: str) -> str:
     for old, new in (("自定", "自訂"), ("爆擊", "暴擊"), ("魁儡", "傀儡"), ("维纳托", "維納托"),
                      ("黃色收藏", "史詩收藏"), ("黃收藏", "史詩收藏"), ("水力推動腳蹼", "水動推力腳蹼"),
                      ("維托爾", "維納托"), ("塔洛西婭", "塔洛莎"), ("時間軸魔術方", "時間線魔術方塊"),
-                     ("金三星", "黃3"), ("異星神練", "異星神煉")):
+                     ("攜帶式機甲箱", "便攜式機甲箱"), ("金三星", "黃3"), ("異星神練", "異星神煉")):
         value = value.replace(old, new)
     value = re.sub(r"([黃紅])\s*([一二三四五1-5])\s*星", lambda m: m[1] + (m[2] if m[2].isdigit() else str("一二三四五".index(m[2]) + 1)), value)
     value = re.sub(r"\b([rev])\s+([0-8])\b", r"\1\2", value)
@@ -494,7 +494,40 @@ def search_collectibles(items: list[dict], query: str) -> list[dict]:
         return []
     if len(terms)==1 and terms[0].isdigit():
         return [item for item in items if str(item['id']) == terms[0]]
-    return [item for item in items if all(term in normalize(f"{item['name']} {item['id']} {item['quality']}收藏 第{item['edition']}期") for term in terms)]
+    return [item for item in items if all(term in normalize(f"{item['name']} {item['id']} {item['quality']}收藏 {item['edition_label']}") for term in terms)]
+
+
+def _one_name_edit(a: str, b: str) -> bool:
+    """One missing, extra, substituted or transposed character in a name."""
+    if len(a) > len(b):
+        a, b = b, a
+    if len(b) - len(a) > 1 or a == b:
+        return False
+    at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    if len(a) < len(b):
+        return a[at:] == b[at + 1:]
+    return (a[at + 1:] == b[at + 1:] or
+            (a[at:at + 2] == b[at:at + 2][::-1] and a[at + 2:] == b[at + 2:]))
+
+
+def suggested_collectibles(items: list[dict], query: str) -> list[dict]:
+    """Suggest only catalogue names, without relaxing the user's actual search."""
+    text = normalize(query).replace(" ", "")
+    match = re.fullmatch(r"(?:請問)?(?:收藏品)?([\u4e00-\u9fff]{3,12})[?!。]?", text)
+    if not match or re.search(r"帳號|賬號|密碼|編號|兌換|禮包碼|序號|代碼|通用碼|[黃紅]星|星級", text):
+        return []
+    name = match[1]
+    number = re.compile("[零〇一二三四五六七八九十百千萬兩]")
+    digits = number.findall(name)
+    choices = []
+    for item in items:
+        title = normalize(item["name"])
+        if name in title:
+            return []
+        if len(title) >= 3 and _one_name_edit(name, title) and digits == number.findall(title):
+            choices.append(item)
+    choices.sort(key=lambda item: abs(len(name) - len(item["name"])))
+    return choices[:3]
 
 
 def get_guide(slug: str, guides: list[dict]) -> dict | None:

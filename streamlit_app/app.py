@@ -35,12 +35,14 @@ _ui_interactions = importlib.reload(_ui_interactions)
 
 import data_engine as _data_engine
 import weekly_sources
+import screenshot_facts as _screenshot_facts
+if not hasattr(_screenshot_facts, "MOUNTS"):
+    importlib.reload(_screenshot_facts)
 import next_step as _next_step
 import battle_plan as _battle_plan
 import decision_ui as _decision_ui
 import ui_theme as _ui_theme
 import guide_content as _guide_content
-import guide_ui as _guide_ui
 
 _next_step = importlib.reload(_next_step)
 _battle_plan = importlib.reload(_battle_plan)
@@ -51,13 +53,23 @@ _quick_ui = importlib.reload(_quick_ui)
 _decision_ui = importlib.reload(_decision_ui)
 _ui_theme = importlib.reload(_ui_theme)
 _guide_content = importlib.reload(_guide_content)
+import collection_preview as _collection_preview
+_collection_preview = importlib.reload(_collection_preview)
+import guide_ui as _guide_ui
 # A running Cloud worker can keep both old shortcuts after guide_ui changes.
 # Refresh stale modules before rendering either the home page or a direct link.
 import gift_ui as _gift_ui
 import screenshot_ui as _screenshot_ui
 if not hasattr(_gift_ui, "open_handoff"):
     importlib.reload(_gift_ui)
-if "compact" not in signature(_screenshot_ui.launch).parameters:
+if not hasattr(_screenshot_ui, "SCAN_FORMAT"):
+    # Upgrade the scan pipeline once, keeping the OCR model cached on reruns.
+    import screenshot_reader as _screenshot_reader
+    import screenshot_plan as _screenshot_plan
+    importlib.reload(_screenshot_reader)
+    importlib.reload(_screenshot_plan)
+    importlib.reload(_screenshot_ui)
+elif "compact" not in signature(_screenshot_ui.launch).parameters:
     importlib.reload(_screenshot_ui)
 
 _guide_ui = importlib.reload(_guide_ui)
@@ -1171,30 +1183,45 @@ elif 頁面 == "完整攻略庫":
 elif 頁面 == "收藏圖鑑":
     st.subheader("收藏品圖鑑")
     收藏圖鑑 = 取得收藏圖鑑()
-    d1, d2, d3, d4 = st.columns(4)
-    d1.metric("收藏品總數", len(收藏圖鑑))
-    d2.metric("收錄分類", len({item["edition_label"] for item in 收藏圖鑑}))
-    d3.metric("傳奇收藏", sum(1 for item in 收藏圖鑑 if item["quality"] == "傳奇"))
-    d4.metric("至寶收藏", sum(1 for item in 收藏圖鑑 if item["quality"] == "至寶"))
-    q1, q2, q3 = st.columns([1.4, 1, 1])
-    with q1:
-        收藏查詢 = st.text_input("搜尋收藏品", placeholder="輸入名稱或編號")
-    with q2:
-        收藏品質 = st.selectbox("品質", ["全部", "至寶", "傳奇", "史詩", "優秀", "精良", "普通"])
-    with q3:
-        收藏期數 = st.selectbox("分類", ["全部", "至寶收藏", *[f"第{i}期" for i in range(1, 11)]])
-    收藏結果 = [
+    可試算件數 = sum(item["name"] in _collection_preview.SUPPORTED for item in 收藏圖鑑)
+    st.caption(f"收錄 {len(收藏圖鑑)} 件，已有 {可試算件數} 件可查單件效果或套裝進度。")
+    收藏查詢 = st.text_input("搜尋收藏品", placeholder="輸入名稱或編號", key="catalog_query", max_chars=80,
+                          icon=":material/search:", label_visibility="collapsed")
+    with st.expander("篩選品質與期數"):
+        q2, q3 = st.columns(2)
+        with q2:
+            收藏品質 = st.selectbox("品質", ["全部", "至寶", "傳奇", "史詩", "優秀", "精良", "普通"])
+        with q3:
+            收藏期數 = st.selectbox("分類", ["全部", "至寶收藏", *[f"第{i}期" for i in range(1, 11)]])
+    收藏範圍 = [
         item
         for item in 收藏圖鑑
         if (收藏品質 == "全部" or item["quality"] == 收藏品質)
         and (收藏期數 == "全部" or item["edition_label"] == 收藏期數)
-        and (not 收藏查詢 or 收藏查詢.lower() in f"{item['id']} {item['name']}".lower())
     ]
+    收藏關鍵字 = _guide_content.normalize(收藏查詢)
+    if 收藏品質 != "全部" or 收藏期數 != "全部":
+        st.caption(f"目前篩選　品質 {收藏品質} · 分類 {收藏期數}")
+    if 收藏關鍵字.isdigit():
+        收藏結果 = [item for item in 收藏範圍 if str(item["id"]) == 收藏關鍵字]
+    else:
+        收藏結果 = [item for item in 收藏範圍 if 收藏關鍵字 in _guide_content.normalize(f"{item['id']} {item['name']}")]
+    收藏目標 = _collection_preview.matching_item(收藏結果, 收藏查詢) if 收藏關鍵字 else None
+    if 收藏目標 is None:
+        可試算 = {item["name"]:item for item in 收藏結果 if item["name"] in _collection_preview.SUPPORTED}
+        if 可試算:
+            試算品名 = st.selectbox("快速查升星效果", list(可試算), index=None, placeholder="直接選收藏品，不用輸入名稱")
+            收藏目標 = 可試算.get(試算品名)
+    if 收藏目標:
+        _collection_preview.render_item(收藏目標, "catalog")
+    if 收藏關鍵字 and not 收藏結果:
+        if not _guide_ui.render_collectible_suggestions(收藏範圍, 收藏查詢, "catalog_query"):
+            st.info("找不到符合條件的收藏品，請核對名稱、編號或放寬品質與期數。")
     收藏每頁 = 25
     收藏總頁 = max(1, (len(收藏結果) + 收藏每頁 - 1) // 收藏每頁)
-    收藏頁碼 = st.selectbox("圖鑑頁碼", list(range(1, 收藏總頁 + 1)), key=f"collectible_page_{len(收藏結果)}")
+    收藏頁碼 = st.selectbox("圖鑑頁碼", list(range(1, 收藏總頁 + 1)), key=f"collectible_page_{len(收藏結果)}") if 收藏總頁 > 1 else 1
     收藏當頁 = 收藏結果[(收藏頁碼 - 1) * 收藏每頁 : 收藏頁碼 * 收藏每頁]
-    st.caption(f"找到 {len(收藏結果)} 件｜第 {收藏頁碼}/{收藏總頁} 頁")
+    st.caption(f"找到 {len(收藏結果)} 件" + (f"｜第 {收藏頁碼}/{收藏總頁} 頁" if 收藏總頁 > 1 else ""))
     st.dataframe(
         [
             {
