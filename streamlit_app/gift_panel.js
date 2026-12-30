@@ -183,8 +183,10 @@ export default function ({ parentElement, data, setTriggerValue }) {
     const plan = queue();
     if (!plan.ready.length || plan.total < 2) return entry;
     const info = make("div", "", "batch-info");
+    const first = plan.ready[0];
     info.append(make("b", "全帳號待領 " + plan.ready.length + " 筆"),
-      make("span", "先領快到期的碼。開始後逐筆複製編號，請自行貼上、驗證並送出。"));
+      make("span", "首筆　" + accountLabel(first.person) + " · " + first.row.code, "batch-first"),
+      make("span", "逐筆複製編號，請自行驗證送出。"));
     entry.append(info, button("連續兌換", startBatch, "go"));
     return entry;
   }
@@ -437,19 +439,32 @@ export default function ({ parentElement, data, setTriggerValue }) {
       label.append(intro);
     }
     bar.append(label);
-    if (account) bar.append(button("編輯", () => manage("edit"), "quiet"));
-    bar.append(button("手機接續", () => manage("mobile"), "mobile-link"));
-    bar.append(button("新增帳號", () => manage("new"), "add-account"));
+    const controls = make("div", "", "account-controls");
+    if (accounts.length) {
+      const tools = button("帳號管理", () => {
+        const expanded = bar.dataset.expanded !== "yes";
+        bar.dataset.expanded = expanded ? "yes" : "no";
+        tools.setAttribute("aria-expanded", String(expanded));
+      }, "account-tools");
+      tools.setAttribute("aria-expanded", "false");
+      bar.dataset.expanded = "no";
+      bar.append(tools);
+    }
+    if (account) controls.append(button("編輯", () => manage("edit"), "quiet"));
+    controls.append(button("手機接續", () => manage("mobile"), "mobile-link"));
+    controls.append(button("新增帳號", () => manage("new"), "add-account"));
+    bar.append(controls);
     return bar;
   }
-  function accountProgress(row) {
-    const area = make("div", "", "progress-area");
+  function accountProgress(row, expanded = false) {
+    const area = make("details", "", "progress-area");
+    area.open = expanded;
     const people = accounts.map(person => ({
       person, done: load(claimKey(person.id)).has(row.code)
     }));
     const count = people.filter(item => item.done).length;
-    const title = make("div", "", "progress-title");
-    title.append(make("b", "這組序號的領取進度"), make("span", count + " / " + accounts.length + " 已領"));
+    const title = make("summary", "", "progress-title");
+    title.append(make("b", "各帳號進度"), make("span", count + " / " + accounts.length + " 已領"));
     const choices = make("div", "", "account-choices");
     for (const {person, done} of people) {
       const active = person.id === account?.id;
@@ -458,7 +473,8 @@ export default function ({ parentElement, data, setTriggerValue }) {
         switchTo(person.id, row.code);
       }, "account-pick" + (done ? " collected" : ""));
       pick.setAttribute("aria-pressed", String(active));
-      const status = done ? "已領" : "待領";
+      const visited = active || load(openKey(person.id)).has(row.code);
+      const status = done ? "已領" : visited ? "待確認" : "待領";
       pick.setAttribute("aria-label", accountLabel(person) + " " + status);
       pick.append(make("b", person.name), make("span", status));
       choices.append(pick);
@@ -490,7 +506,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     strip.append(caption, copy);
     return {strip, copyNumber};
   }
-  function card(row) {
+  function card(row, picker = null) {
     const expired = isExpired(row);
     const done = saved.has(row.code);
     const tile = make("article", "", row.verified && !expired && !done ? "featured" : "");
@@ -503,7 +519,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     sources.append(make("summary", "查看來源（" + row.evidence.length + "）"));
     for (const [name, url] of row.evidence) sources.append(link(url, name + " ↗", "source"));
     const title = make("div", "", "title");
-    title.append(make("strong", row.code));
+    title.append(picker || make("strong", row.code));
     if (!expired && !done && bucket(row) !== "archive") {
       title.append(button("複製", async e => {
         const el = e.currentTarget;
@@ -533,14 +549,13 @@ export default function ({ parentElement, data, setTriggerValue }) {
     if (!selected || !eligible(selected)) return;
     root.dataset.selected = selected.code;
     const layout = make("div", "", job ? "redeem-layout in-batch" : "redeem-layout");
-    const details = card(selected);
+    let chooser;
     if (rows.length > 1) {
-      const chooser = make("div", "", "choose-code");
-      chooser.append(make("b", "選擇兌換碼"));
+      chooser = make("div", "", "choose-code");
       const select = make("select");
       select.setAttribute("aria-label", "切換兌換碼");
       for (const row of rows) {
-        const option = make("option", row.code + " · " + deadline(row));
+        const option = make("option", row === selected ? row.code : row.code + " · " + deadline(row));
         option.value = row.code;
         option.selected = row.code === selected.code;
         select.append(option);
@@ -550,8 +565,8 @@ export default function ({ parentElement, data, setTriggerValue }) {
         refresh();
       });
       chooser.append(select);
-      details.prepend(chooser);
     }
+    const details = card(selected, chooser);
     if (!job && accounts.length > 1) details.append(accountProgress(selected));
     const panel = make("section", "", "official");
     const shortcut = account && playerShortcut(account);
@@ -582,7 +597,10 @@ export default function ({ parentElement, data, setTriggerValue }) {
     // entire viewport so that the input fields and submit button stay usable.
     const viewport = make("div", "", "official-viewport");
     viewport.append(frame);
-    panel.append(head);
+    const state = make("div", "", "visit-state");
+    state.setAttribute("role", "status");
+    state.append(make("b", selected.code), make("span", "待確認領取"));
+    panel.append(head, state);
     if (shortcut) panel.append(shortcut.strip);
     panel.append(viewport);
     const complete = make("div", "", "confirm");
@@ -592,8 +610,10 @@ export default function ({ parentElement, data, setTriggerValue }) {
         button("確認已領，繼續", () => advance(job, true), "mark"));
     } else {
       const action = button("標記已領", () => {
-        if (eligible(selected)) toggle(selected);
-        else refresh();
+        if (!eligible(selected)) return refresh();
+        toggle(selected);
+        // Keep the new code and the acknowledgement visible after the form changes.
+        note.scrollIntoView({block: "nearest", behavior: "instant"});
       }, "mark");
       complete.append(make("span", account ? "官方顯示成功後，記在「" + account.name + "」" :
         rows.length > 1 ? "確認成功後標記，再換下一組" : "官方顯示成功後再標記", "reason"), action);
@@ -636,7 +656,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     if (next) heading.append(button("切換到「" + next.other.name + "」",
       () => switchTo(next.other.id, next.row.code), "go"));
     const relevant = next?.row || row;
-    box.append(heading, make("strong", relevant.code), accountProgress(relevant));
+    box.append(heading, make("strong", relevant.code), accountProgress(relevant, true));
     return box;
   }
   function draw() {
@@ -686,7 +706,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
     const more = button("顯示更多", () => { limit += 6; updateGrid(); }, "more");
     function updateGrid() {
       const matches = list.filter(row => row.code.toLowerCase().includes(query.toLowerCase().trim()));
-      grid.replaceChildren(...matches.slice(0, limit).map(card));
+      grid.replaceChildren(...matches.slice(0, limit).map(row => card(row)));
       if (!matches.length && list.length) grid.append(make("p", "這個分類找不到相符的序號。", "hint"));
       more.hidden = matches.length <= limit;
       more.textContent = "再看 " + Math.min(6, Math.max(0, matches.length - limit)) + " 筆";
@@ -753,7 +773,7 @@ export default function ({ parentElement, data, setTriggerValue }) {
       const row = pending().find(r => r.code === root.dataset.selected);
       const area = root.querySelector(".progress-area");
       if (accounts.length < 2) area?.remove();
-      else if (row && area) area.replaceWith(accountProgress(row));
+      else if (row && area) area.replaceWith(accountProgress(row, area.open));
       else if (row) root.querySelector(".form-help")?.before(accountProgress(row));
       return;
     }

@@ -27,17 +27,28 @@ def reset_reading_position(page):
             st.session_state.get("home_topic", "全部") if page == "攻略首頁" else None)
     last = st.session_state.get("reading_view")
     st.session_state["reading_view"] = view
-    if last is None or view == last or "unsafe_allow_javascript" not in inspect.signature(st.html).parameters:
+    turn_page = st.session_state.pop("catalog_turned", False)
+    if last is None or (view == last and not turn_page) or "unsafe_allow_javascript" not in inspect.signature(st.html).parameters:
         return
-    # Entirely static, local scrolling only. No query strings or user data in the script.
-    st.html("""<script>
+    # Streamlit reuses identical consecutive HTML blocks. Change only a local
+    # integer so that navigating twice in a row also resets the reading position.
+    serial = int(st.session_state.get("reading_serial", 0)) + 1
+    st.session_state["reading_serial"] = serial
+    script = """<script>
+        // Navigation NAV_SERIAL
         requestAnimationFrame(() => {
-            document.querySelector('[data-testid="stMain"]')?.scrollTo({top:0, behavior:'instant'});
+            const main = document.querySelector('[data-testid="stMain"]');
+            const pager = TURN_PAGE && main?.querySelector('.st-key-catalog_page');
+            if (pager) pager.scrollIntoView({block:'start', behavior:'instant'});
+            else main?.scrollTo({top:0, behavior:'instant'});
         });
-    </script>""", unsafe_allow_javascript=True)
+    </script>"""
+    st.html(script.replace("NAV_SERIAL", str(serial)).replace("TURN_PAGE", "true" if turn_page else "false"),
+            unsafe_allow_javascript=True)
 
 
 def clear_article() -> None:
+    st.session_state["shelf_open"] = False
     st.session_state.pop("article_slug", None)
     st.session_state.pop("article_origin", None)
     st.query_params.pop("guide", None)
@@ -58,6 +69,7 @@ def sync_query() -> None:
 
 
 def open_guide(slug: str) -> None:
+    st.session_state["shelf_open"] = False
     if not st.session_state.get("article_slug"):
         page = st.session_state.get("主導覽", "攻略首頁")
         query_key = "home_guide_search" if page == "攻略首頁" else "guide_query"
@@ -66,6 +78,11 @@ def open_guide(slug: str) -> None:
             "slug": slug,
             "category": st.session_state.get("home_topic" if page == "攻略首頁" else "guide_topic", "全部"),
         }
+        if page == "資料庫" and st.session_state.get("資料分類") == "收藏圖鑑":
+            st.session_state["article_origin"]["catalog"] = {
+                k: st.session_state[k] for k in ("catalog_query", "catalog_quality", "catalog_edition", "catalog_page")
+                if k in st.session_state
+            }
         if page=="活動":
             st.session_state["article_origin"]["activity"] = {
                 k:v for k,v in st.session_state.items()
@@ -96,6 +113,11 @@ def return_to_guides(category: str) -> None:
     clear_article()
     if origin.get("chat"):
         st.session_state["guide_chat_open"] = True
+    if "catalog" in origin:
+        st.session_state.update(origin["catalog"])
+        st.session_state["資料分類"] = "收藏圖鑑"
+        st.session_state["pending_navigation"] = "資料庫"
+        return
     page = origin["page"] if origin["page"] in ("攻略首頁", "資料庫", "下一步", "我的帳號", "活動") else "資料庫"
     if page not in ("攻略首頁", "資料庫"):
         if page=="活動":
@@ -113,9 +135,37 @@ def return_to_guides(category: str) -> None:
 
 def open_collectible_catalog(name: str = "") -> None:
     clear_article()
+    clear_catalog_filters()
     st.session_state["catalog_query"] = name
     st.session_state["資料分類"] = "收藏圖鑑"
     st.session_state["pending_navigation"] = "資料庫"
+
+
+def clear_catalog_filters():
+    st.session_state.update(catalog_query="", catalog_quality="全部", catalog_edition="全部", catalog_page=1)
+
+
+def turn_catalog_page(page=None):
+    st.session_state["catalog_page"] = 1 if page is None else page
+    st.session_state["catalog_turned"] = page is not None
+
+
+def catalog_list_markup(items):
+    rows = []
+    for item in items:
+        # All URLs are constructed by load_collectible_catalog from the bundled catalog.
+        href, image, title, quality, edition = (
+            html.escape(str(item[k])) for k in ("link", "image", "name", "quality", "edition_label")
+        )
+        source = "版本紀錄" if item["edition"] == 0 else "詳細資料"
+        rows.append(
+            f'<a href="{href}" target="_blank" rel="noopener noreferrer">'
+            f'<span class="catalog-picture"><picture><source media="(max-width:760px)" srcset="{image}">'
+            f'<img loading="lazy" alt="" referrerpolicy="no-referrer"></picture></span>'
+            f'<span><strong>{title}</strong><small>編號 {int(item["id"])} · {quality} · {edition}</small></span>'
+            f'<span class="catalog-source">{source} ↗</span></a>'
+        )
+    return '<section class="catalog-list" aria-label="收藏品清單">' + "".join(rows) + '</section>'
 
 
 def open_tool(resource: str | None = None, activity: bool = False) -> None:
@@ -153,6 +203,38 @@ def change_search(prefix: str, clear: bool = False) -> None:
 def article_button(guide: dict, prefix: str, label: str | None = None) -> None:
     st.button(label or guide["title"], key=f"{prefix}_{guide['slug']}", on_click=open_guide,
               args=(guide["slug"],), width="stretch", type="tertiary")
+
+
+def toggle_shelf():
+    st.session_state["guide_chat_open"] = False
+    st.session_state["shelf_open"] = not st.session_state.get("shelf_open")
+
+
+def toggle_bookmark(slug):
+    saved = st.session_state.get("guide_bookmarks", [])
+    st.session_state["guide_bookmarks"] = ([s for s in saved if s != slug]
+                                            if slug in saved else [slug, *saved])
+
+
+def render_shelf(legacy):
+    # Only store public article keys in this visit. No profile or search history.
+    guides = {g["slug"]: g for g in content.all_guides(legacy)}
+    saved = [s for s in st.session_state.get("guide_bookmarks", []) if s in guides]
+    recent = [s for s in st.session_state.get("recent_guides", []) if s in guides and s not in saved]
+    with st.container(key="reading_shelf"):
+        st.markdown("**我的書籤**　·　本次連線")
+        if not saved:
+            st.caption("在攻略上方點「加書籤」，就能從這裡重開。跨裝置請複製文章連結。")
+        else:
+            st.caption("在文章上方點「已加書籤」即可移除。換裝置前可複製文章連結。")
+        for slug in saved:
+            article_button(guides[slug], "shelf_saved")
+        if recent:
+            st.markdown("**最近讀過**")
+            for slug in recent:
+                article_button(guides[slug], "shelf_recent")
+        if not (saved or recent):
+            st.button("瀏覽全部攻略", key="shelf_browse", on_click=open_index, width="stretch")
 
 
 def seed_home_search(query: str) -> None:
@@ -417,15 +499,19 @@ def open_shortcut(slug):
     open_guide(slug)
 
 
-def render_shortcuts():
+def render_saved_route(saved):
     from next_step import priority_brief
+    plan = priority_brief(saved)
+    step = plan["primary"]
+    label = step["title"] if step else "繼續核對配置"
+    with st.container(key="resume_route"):
+        summary, action = st.columns([3, 1], gap="small", vertical_alignment="center")
+        summary.markdown(f'<div class="resume-line"><span>{html.escape(plan["label"])}</span><strong>{html.escape(label)}</strong></div>', unsafe_allow_html=True)
+        action.button("看升級路線", key="saved_route", on_click=open_tool, width="stretch")
+
+
+def render_shortcuts():
     with st.container(key="fast_read"):
-        if saved := st.session_state.get("player_profile"):
-            plan = priority_brief(saved)
-            step = plan["primary"]
-            label = step["title"] if step else "繼續核對配置"
-            st.markdown(f'<div class="resume-line"><span>{html.escape(plan["label"])}</span><strong>{html.escape(label)}</strong></div>', unsafe_allow_html=True)
-            st.button("回到我的升級路線", key="saved_route", on_click=open_tool, width="stretch")
         st.markdown('<div class="tactic-header"><strong>常用工具</strong><span>直接查表或試算</span></div>', unsafe_allow_html=True)
         routes = (("tech", "諧振換位", "twin-tech-milestones"),
                   ("gear", "神鑄材料", "ss-material-recipes"),
@@ -467,14 +553,17 @@ def render_home(legacy: list[dict]) -> None:
         from gift_ui import open_handoff, render_priority
         with st.container(key="field_actions"):
             with st.container(key="scan_and_gifts"):
-                scan, gifts, mobile = st.columns(3, gap="small")
+                scan, gifts, catalog, mobile = st.columns(4, gap="small")
                 with scan:
                     launch(compact=True)
                 with gifts:
                     gift_button()
+                catalog.button("收藏圖鑑", key="launch_catalog", on_click=open_collectible_catalog, width="stretch")
                 mobile.button("手機接續", key="launch_handoff",
                               on_click=open_handoff, width="stretch")
             render_priority()
+        if saved := st.session_state.get("player_profile"):
+            render_saved_route(saved)
         with st.container(key="mission_layout"):
             play, tools = st.columns([1.35, 1], gap="small")
             with play:
@@ -578,7 +667,8 @@ def table_markup(columns: list[str], rows: list[list[str]]) -> str:
             label = f' data-field="{html.escape(columns[i])}"' if stacked else ""
             yield f'<td{label}>{html.escape(str(cell))}</td>'
     body = "".join("<tr>" + "".join(cells(row)) + "</tr>" for row in rows)
-    layout = " reading-rows" if stacked else ""
+    compact_key = len(columns) == 2 and all(len(str(row[0])) <= 7 for row in rows if row)
+    layout = " reading-rows" if stacked else " short-keys" if compact_key else ""
     return f'<div class="guide-table-scroll{layout}" role="region" aria-label="攻略門檻表" tabindex="0"><table class="guide-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
 
@@ -725,11 +815,18 @@ def render_article(slug: str, legacy: list[dict]) -> None:
         st.button("返回攻略索引", on_click=open_index, type="primary")
         return
     with st.container(key="article_actions"):
-        back, link = st.columns([4, 1])
+        back, mark, link = st.columns([3, 1, 1])
         origin = st.session_state.get("article_origin", {})
         route_back = {"下一步":"← 升級路線", "我的帳號":"← 我的配置", "活動":"← 活動步驟"}.get(origin.get("page"))
         back_label = route_back or ("← 搜尋結果" if origin.get("query") else "← 攻略首頁" if origin.get("page") == "攻略首頁" else "← 攻略索引")
-        back.button("← 回到對話" if origin.get("chat") else back_label, on_click=return_to_guides, args=(guide["category"],))
+        if "catalog" in origin:
+            back_label = "← 收藏圖鑑"
+        if origin.get("chat"):
+            back_label = "← 回到對話"
+        back.button(back_label, on_click=return_to_guides, args=(guide["category"],), width="stretch")
+        pinned = slug in st.session_state.get("guide_bookmarks", [])
+        mark.button("已加書籤" if pinned else "加書籤", key="article_mark", width="stretch",
+                    type="primary" if pinned else "secondary", on_click=toggle_bookmark, args=(slug,))
         with link:
             with st.popover("文章連結", width="stretch"):
                 st.caption("可收藏或複製此連結；連結不含個人帳號資料。")
@@ -856,3 +953,4 @@ def render_article(slug: str, legacy: list[dict]) -> None:
             if item:
                 with columns[i % 2]:
                     guide_row(item, "related")
+    st.button(back_label, key="article_bottom_back", on_click=return_to_guides, args=(guide["category"],), width="stretch")

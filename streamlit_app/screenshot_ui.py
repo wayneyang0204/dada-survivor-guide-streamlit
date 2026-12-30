@@ -25,6 +25,7 @@ def start_scan():
     close_scan()
     st.session_state["_upload_generation"] = 1 + st.session_state.get("_upload_generation",0)
     st.session_state["scan_open"] = True
+    st.session_state["shelf_open"] = False
     st.session_state["guide_chat_open"] = False
     mode = st.session_state.get("player_profile",{}).get("mode",engine.MODES[0])
     if st.session_state.get("主導覽")=="攻略首頁":
@@ -41,14 +42,16 @@ def apply_preview(changes):
     from decision_ui import save
     from guide_ui import open_tool
     from quick_ui import focus_questions
-    revision = st.session_state.get("editor_revision",0)
-    save(changes, in_route_callback=True)
-    if revision == st.session_state.get("editor_revision",0):
-        return
+    if changes:
+        revision = st.session_state.get("editor_revision",0)
+        save(changes, in_route_callback=True)
+        if revision == st.session_state.get("editor_revision",0):
+            return
     close_scan()
     focus_questions(None)
     st.session_state.pop("battle_choice",None)
-    st.session_state["profile_notice"] = "截圖配置已套用。可在「我的配置」查看辨識紀錄。"
+    st.session_state["profile_notice"] = ("截圖配置已套用。可在「我的配置」查看辨識紀錄。"
+                                           if changes else "截圖與目前配置相同，已沿用原紀錄。")
     open_tool()
 
 
@@ -83,12 +86,33 @@ def scan_batch(files):
     return reconcile([facts for facts,error in current.values()])
 
 
+def review_fields(groups, old, files):
+    """Keep corrections when more files are added, but never reuse a stale choice."""
+    bindings = {}
+    previous = st.session_state.get("scan_bindings", {})
+    uncertain, clear_items = [], []
+    for i, (key, candidates) in enumerate(groups.items()):
+        default = default_reading(key, candidates, old)
+        evidence = tuple((value, score, files[page-1].file_id)
+                         for value, (score, page) in candidates.items())
+        identity = (key, evidence, default)
+        widget = previous.get(identity, f"scan_edit_{st.session_state['scan_revision']}_{i}")
+        bindings[identity] = widget
+        (uncertain if default is None else clear_items).append((key, candidates, default, widget))
+    st.session_state["scan_bindings"] = bindings
+    return uncertain, clear_items
+
+
 def choose_fact(key, candidates, default, widget):
     desc = label(key)
+    if default is None and key in ("main", "active"):
+        def role_text(value):
+            if value is None:
+                return "略過　可選 " + next(iter(candidates)) if len(candidates)==1 else f"略過　有 {len(candidates)} 個選項"
+            return f"{value}　·　第 {candidates[value][1]} 張"
+        return st.selectbox(desc, (None,*candidates), format_func=role_text, key=widget)
     if len(candidates)>1 or default is None:
         parts = [f"第 {page} 張看見{shown(key,v)}" for v,(_,page) in candidates.items()]
-        if key in ("main", "active"):
-            parts.append("選擇後才會更換" + ("主位" if key=="main" else "出戰寵物"))
         st.caption("，".join(parts))
     else:
         desc += f"　·　第 {candidates[default][1]} 張"
@@ -160,18 +184,45 @@ def recommendations(p, data):
     st.caption("依本站收錄的技能門檻排序。實際傷害請用同一首領比較，未核對的材料先保留。")
 
 
+def change_summary(before, after, confirmed, skipped):
+    """Count changes to saved scan facts separately from the active lineup."""
+    old = before["scan_inventory"]
+    added = sum(key not in old for key in confirmed)
+    updated = sum(key in old and old[key] != value for key, value in confirmed.items())
+    counts = [f"新增 {added} 項", f"更新 {updated} 項"]
+    if skipped:
+        counts.append(f"略過 {skipped} 項")
+    details = []
+    def active(p):
+        if p["pet_name"] == "其他":
+            return p["scan_inventory"].get("active", "其他")
+        return p["pet_name"]
+    for title, a, b in (
+        ("主位", before["survivor"], after["survivor"]),
+        ("武器", before["weapon"], after["weapon"]),
+        ("項鍊", before["neck"], after["neck"]),
+        ("出戰", active(before), active(after)),
+        ("模式", MODE_NAMES[before["mode"]], MODE_NAMES[after["mode"]]),
+    ):
+        if b and a != b:
+            details.append(f"{title}　{a} → {b}" if a else f"{title}　{b}")
+    return " · ".join(counts), details
+
+
 def render_scan():
+    upload_key = f"scan_files_{st.session_state['_upload_generation']}"
+    total = len(st.session_state.get(upload_key,[]))
     with st.container(key="scan_controls"):
         back, clear = st.columns(2, gap="small")
     back.button("← 返回", key="scan_exit", on_click=close_scan, width="stretch")
-    clear.button("清除重選", key="scan_reset", on_click=start_scan, width="stretch")
+    clear.button("清除重選", key="scan_reset", on_click=start_scan, width="stretch", disabled=not total)
     st.markdown('<h1 class="page-heading">截圖配裝</h1>', unsafe_allow_html=True)
-    upload_key = f"scan_files_{st.session_state['_upload_generation']}"
-    total = len(st.session_state.get(upload_key,[]))
     if not total:
-        st.write("選擇有名稱和等級的遊戲詳情頁，可多選，缺少的類別稍後再補。")
+        with st.container(key="scan_first"):
+            st.markdown("**先拍主位特工的覺醒頁**　保留名字和覺醒級數。")
+            st.write("想比較科技配件，再加無人機和雷電的諧振詳情。單張也能試算。")
+    with (st.expander(f"增減截圖 · 已選 {total} 張") if total else nullcontext()), st.container(key="scan_upload"):
         st.caption("請先遮住玩家編號、聊天與付款資料。圖片傳到本站伺服器辨識，本站不另存原圖，也不轉交外部辨識服務。")
-    with (st.expander(f"增加或移除截圖 · 共 {total} 張") if total else nullcontext()), st.container(key="scan_upload"):
         limits = {"max_upload_size":MAX_MB} if "max_upload_size" in signature(st.file_uploader).parameters else {}
         files = st.file_uploader("選擇遊戲截圖", type=["png","jpg","jpeg","webp"], accept_multiple_files=True,
                                  key=upload_key, label_visibility="collapsed", **limits)
@@ -181,7 +232,12 @@ def render_scan():
             st.session_state.pop("scan_results", None)
         st.session_state["scan_ids"] = ids
         st.session_state["scan_revision"] = st.session_state.get("scan_revision",0)+1
-    with st.expander("六類截圖怎麼拍", expanded=not files):
+    groups = scan_batch(files)
+    if groups and len(groups) <= 55:
+        render_review(groups, files)
+    elif len(groups)>55:
+        st.warning("畫面中的項目太多。請分成數批，優先上傳現役主力的詳情。")
+    with st.expander("六類截圖怎麼拍"):
         for name,tip in zip(CATEGORIES,(
             "保留名字、覺醒級數與主位標記。只拍到名字時，可自行指定主位。",
             "點開身上穿的裝備。雙絕槍請保留永恆與虛空神鑄階數。",
@@ -191,32 +247,23 @@ def render_scan():
             "拍載具詳情頁。目前只記錄名稱，不會判定主戰或後備。",
         )):
             st.markdown(f"**{name}**　{tip}")
-        st.caption("只拍圖示、技能說明或升級預覽容易讀錯。請用原尺寸，每次最多 8 張。")
-    groups = scan_batch(files)
-    if not groups:
-        return
-    if len(groups)>55:
-        st.warning("畫面中的項目太多。請分成數批，優先上傳現役主力的詳情。")
-        return
+        st.caption(f"請用原尺寸，避開升級預覽。每次最多 {MAX_COUNT} 張，合計不超過 {TOTAL_MB} 百萬位元組。")
+
+
+def render_review(groups, files):
     old = st.session_state.get("player_profile",{})
+    previous = engine.clean_profile(old)
     found = [cat for cat in CATEGORIES if any(category(k)==cat for k in groups)]
-    st.caption(f"辨識到 {len(found)} 類　"+"、".join(found))
-    mounts = [label(k) for k in groups if k.startswith("mount:")]
-    if mounts:
-        st.caption("載具　"+"、".join(mounts)+"。只記錄名稱，不影響衣服或出戰選擇。")
+    st.caption(f"辨識到 {len(groups)} 項　"+"、".join(found))
     mode = st.radio("你要打哪個模式",engine.MODES,format_func=MODE_NAMES.get,horizontal=True,key="scan_mode",width="stretch")
     values = {}
-    uncertain, clear_items = [], []
-    for i,(key, candidates) in enumerate(groups.items()):
-        default = default_reading(key,candidates,old)
-        (uncertain if default is None else clear_items).append((key,candidates,default,f"scan_edit_{st.session_state['scan_revision']}_{i}"))
+    uncertain, clear_items = review_fields(groups, old, files)
     if uncertain:
-        st.info(f"請確認 {len(uncertain)} 項。留白就保留原設定。")
+        st.markdown(f"**請核對 {len(uncertain)} 項**　略過就沿用原設定。")
         for item in uncertain:
             values[item[0]] = choose_fact(*item)
-    verdict = st.container()
     if clear_items:
-        with st.expander(f"核對或改正辨識結果 · {len(clear_items)} 項"):
+        with st.expander(f"檢查自動帶入的 {len(clear_items)} 項"):
             for item in sorted(clear_items,key=lambda v:CATEGORIES.index(category(v[0]))):
                 values[item[0]] = choose_fact(*item)
     confirmed = {k:v for k,v in values.items() if v is not None}
@@ -224,23 +271,22 @@ def render_scan():
         st.info("還沒有確認的項目，請選一項或換張截圖。")
         return
     p = preview(old, confirmed, mode)
-    with verdict:
-        summary = []
-        if "main" in confirmed:
-            summary.append(p["survivor"]+(f" 覺醒 {p['awakening']}" if p["awakening"] is not None else ""))
-        if "weapon" in confirmed:
-            summary.append(p["weapon"])
-        if "active" in confirmed:
-            summary.append(confirmed["active"])
-        if summary:
-            st.markdown("**"+" · ".join(summary)+"**")
-        st.caption("按出戰與穿戴中試算。尚未變更配置。")
-        recommendations(p,confirmed)
-    previous = engine.clean_profile(old)
     changes = {k:v for k,v in p.items() if v!=previous[k]}
-    st.button("套用配置，查看升級路線",key="scan_apply", type="primary",width="stretch",
-              on_click=apply_preview,args=(changes,))
-    st.caption("只更新本站配置。未拍到的資料會保留，換主位或裝備會清除不再適用的舊材料確認。")
+    with st.container(key="scan_changes"):
+        counts, details = change_summary(previous, p, confirmed, len(groups)-len(confirmed))
+        st.markdown("**截圖紀錄**　" + counts)
+        if details:
+            st.markdown("  \n".join(details))
+        mounts = [label(k) for k in confirmed if k.startswith("mount:")]
+        if mounts:
+            st.caption("載具　"+"、".join(mounts)+"。只記錄名稱。")
+        if changes:
+            st.caption("目前僅試算。套用只更新本站配置，換主位或裝備會清除不再適用的舊材料確認。")
+        else:
+            st.caption("配置相同，無需重複套用。")
+        st.button("套用配置，查看升級路線" if changes else "查看目前升級路線", key="scan_apply",
+                  type="primary", width="stretch", on_click=apply_preview, args=(changes,))
+    recommendations(p,confirmed)
 
 
 def saved_snapshot(p):

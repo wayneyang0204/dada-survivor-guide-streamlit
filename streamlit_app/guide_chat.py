@@ -434,10 +434,12 @@ def answer(text, context=None, profile=None, now=None):
 
 
 def toggle():
+    st.session_state["shelf_open"] = False
     st.session_state["guide_chat_open"] = not st.session_state.get("guide_chat_open")
 
 
 def change_page():
+    st.session_state["shelf_open"] = False
     if st.session_state.get("scan_open"):
         from screenshot_ui import close_scan
         close_scan()

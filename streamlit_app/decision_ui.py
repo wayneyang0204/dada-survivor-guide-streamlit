@@ -10,6 +10,7 @@ from direction_tools import execution_plan, related_guide, operating_steps
 from ui_art import guide_icon
 
 
+PROFILE_SECTIONS = ("角色與模式", "普通典藏館", "進階典藏館", "收藏品", "裝備與科技", "寵物")
 
 
 def profile() -> dict:
@@ -36,7 +37,8 @@ def reset_saved_widget_drafts() -> None:
     """Keep removed widget values readable during Streamlit 1.50 reruns."""
     if not st.session_state.pop("_reset_decision_widgets", False):
         return
-    for key, value in st.session_state.get("_decision_widget_values", {}).items():
+    st.session_state.pop("_decision_widget_keys", None)
+    for key, value in st.session_state.pop("_decision_widget_values", {}).items():
         if key == "decision_focus":
             continue
         st.session_state[key] = value
@@ -63,7 +65,8 @@ def complete_step(step: dict) -> None:
         st.error(str(exc))
 
 
-def save(values: dict, completed_title: str | None = None, restoring: bool = False, *, in_route_callback=False) -> None:
+def save(values: dict, completed_title: str | None = None, restoring: bool = False, *,
+         in_route_callback=False, next_section: str | None = None) -> None:
     try:
         before = profile()
         combined = engine.clean_profile({**before, **values})
@@ -88,8 +91,15 @@ def save(values: dict, completed_title: str | None = None, restoring: bool = Fal
             # A button callback already precedes the render. A second rerun can
             # interrupt a navigation click and briefly leave two primary cards.
             return
-        st.session_state["profile_notice"] = "配置已儲存，升級順序已重算。"
-        st.session_state["pending_navigation"] = "下一步"
+        if next_section:
+            # A form submission cannot change an already rendered radio widget.
+            # Apply the destination only after the current form validated.
+            st.session_state["pending_profile_section"] = next_section
+            st.session_state["profile_notice"] = f"已儲存{st.session_state['profile_section']}。接著填{next_section}，不確定的可留白。"
+            st.session_state["reading_view"] = ()
+        else:
+            st.session_state["profile_notice"] = "配置已儲存，升級順序已重算。"
+            st.session_state["pending_navigation"] = "下一步"
         st.rerun()
     except ValueError as exc:
         st.error(str(exc))
@@ -471,6 +481,15 @@ def render_next_question(p: dict, shown: dict | None = None) -> None:
             st.button("只補這組資料", key="smart_question_edit", width="stretch", on_click=edit_resource, args=(question["resource"],))
 
 
+def switch_route_mode(key: str) -> None:
+    """Switch the current activity without importing another build or clearing stock."""
+    mode = st.session_state[key]
+    if mode == profile()["mode"]:
+        return
+    st.session_state["decision_resource"] = "自動排序"
+    save({"mode": mode}, in_route_callback=True)
+
+
 def render_home() -> None:
     reset_saved_widget_drafts()
     p = profile()
@@ -539,8 +558,17 @@ def render_home() -> None:
             decision_desk("route")
         return
     from quick_ui import contextual_brief, contextual_details, intake, priority_questions, comparison_strip
-    from battle_plan import elaine_note, current_tactic
+    from battle_plan import elaine_note, current_tactic, LABELS
     from guide_ui import open_guide
+    from screenshot_ui import launch
+    with st.container(key="route_actions"):
+        mode_column, scan_column = st.columns(2, gap="small", vertical_alignment="center")
+        mode_key = f"route_mode_{engine.MODES.index(p['mode'])}"
+        mode_column.selectbox("切換玩法", engine.MODES, index=engine.MODES.index(p["mode"]),
+                              format_func=LABELS.get, label_visibility="collapsed",
+                              key=mode_key, on_change=switch_route_mode, args=(mode_key,))
+        with scan_column:
+            launch(compact=True)
     selected_mode, issue = st.session_state.get("battle_choice", (None, None))
     tactic = current_tactic(selected_mode, issue) if selected_mode == p["mode"] else None
     if p["mode"] == "新版區域行動":
@@ -549,7 +577,6 @@ def render_home() -> None:
         st.write(tactic.action)
         st.caption(tactic.stop)
         st.button("查看區域一完整打法", on_click=open_guide, args=("regional-action",), key="zone_guide", width="stretch")
-        st.button("改選其他模式", on_click=edit_resource, args=("覺醒核心",), key="zone_exit")
         return
     if p["survivor"] == "伊狑":
         st.info(elaine_note(p))
@@ -651,12 +678,13 @@ def render_profile() -> None:
         st.caption("部分庫存為推算值；請核對遊戲內數量後重新儲存。")
     if notice := st.session_state.pop("profile_notice", None):
         st.success(notice)
-    sections = ("角色與模式", "普通典藏館", "進階典藏館", "收藏品", "裝備與科技", "寵物")
+    if destination := st.session_state.pop("pending_profile_section", None):
+        st.session_state["profile_section"] = destination
     with st.container(key="profile_layout"):
         nav, editor = st.columns([1, 3], gap="large")
         with nav:
             with st.container(key="profile_nav"):
-                section = st.radio("這次更新哪一項", sections, key="profile_section", label_visibility="collapsed", width="stretch")
+                section = st.radio("這次更新哪一項", PROFILE_SECTIONS, key="profile_section", label_visibility="collapsed", width="stretch")
             if not step:
                 st.button("← 回到升級路線", on_click=navigate, args=("下一步",), width="stretch")
         with editor:
@@ -670,15 +698,21 @@ def render_profile() -> None:
 
 
 def render_profile_form(p: dict, section: str) -> None:
+    # Prior form widgets may still exist after a route edit or screenshot import.
+    # Use the same identifiers until save succeeds, then seed from the new profile.
+    scope = f"profile_{st.session_state.get('editor_revision', 0)}"
+    p = {**p, "_input_scope": scope}
     pet_editor = None
     if section == "寵物":
-        pet_editor = remember_widget("pet_editor_mode", st.radio("寵物目標怎麼填", ("來源節點：幽暗之靈", "其他寵物：遊戲預覽"),
+        pet_key = widget_key(f"pet_editor_mode_{scope}")
+        pet_editor = remember_widget(pet_key, st.radio("寵物目標怎麼填", ("來源節點：幽暗之靈", "其他寵物：遊戲預覽"),
                               index=0 if p["pet_name"] == "幽暗之靈" else 1, horizontal=True,
-                              key=widget_key("pet_editor_mode")))
+                              key=pet_key))
     with st.form(f"edit_{section}", border=False):
         values = {}
         if section == "角色與模式":
-            values["mode"] = remember_widget("profile_mode_editor", st.selectbox("主要模式", engine.MODES, index=engine.MODES.index(p["mode"]), key=widget_key("profile_mode_editor")))
+            mode_key = widget_key(f"profile_mode_editor_{scope}")
+            values["mode"] = remember_widget(mode_key, st.selectbox("主要模式", engine.MODES, index=engine.MODES.index(p["mode"]), key=mode_key))
             values["growth_focus"] = choice("目前最想解決的問題", "growth_focus", engine.FOCUSES, p) or engine.FOCUSES[0]
             values["survivor"] = choice("主位特工", "survivor", engine.SURVIVORS, p)
             l, r = st.columns(2)
@@ -707,9 +741,10 @@ def render_profile_form(p: dict, section: str) -> None:
             values["advanced_hearts"] = number("現有高級收藏之心", "advanced_hearts", p, 100000)
             options = (None, *(f"adv1_{n}" for n in range(1,5)), *(f"adv2_{n}" for n in range(1,9)))
             quote = p["advanced_quote"] if p["advanced_quote"] in options else None
-            values["advanced_quote"] = remember_widget("profile_advanced_quote_editor", st.selectbox("下面的價格是查哪一格", options, index=options.index(quote),
+            quote_key = widget_key(f"profile_advanced_quote_editor_{scope}")
+            values["advanced_quote"] = remember_widget(quote_key, st.selectbox("下面的價格是查哪一格", options, index=options.index(quote),
                 format_func=lambda x: "尚未查價" if x is None else f"第{x[3]}套第{x.split('_')[1]}格",
-                key=widget_key("profile_advanced_quote_editor")))
+                key=quote_key))
             values["advanced_cost"] = number("進階該格所需高級收藏之心（遊戲顯示）", "advanced_cost", p, 100000)
             st.caption("第二套第8格與80傳奇星同時完成才有菁英／BOSS加成。紅五星八件才是80星。")
         elif section == "收藏品":
@@ -736,9 +771,10 @@ def render_profile_form(p: dict, section: str) -> None:
                 st.caption("黃4以前查60%易傷20秒；已達黃4時，紅5是下一個收錄節點，不表示立即追滿。不一致就先不按本表投入。")
             else:
                 values["pet_name"], values["pet_star"], values["pet_preview_matches"] = "其他", None, None
-                values["pet_target"] = remember_widget("profile_pet_target_editor", st.text_input("遊戲預覽的下一個完整節點（含寵物名稱與等級）", value=p["pet_target"] or "", max_chars=100,
+                target_key = widget_key(f"profile_pet_target_editor_{scope}")
+                values["pet_target"] = remember_widget(target_key, st.text_input("遊戲預覽的下一個完整節點（含寵物名稱與等級）", value=p["pet_target"] or "", max_chars=100,
                                                    placeholder="照遊戲填寫，例如：某主戰寵的下一階覺醒",
-                                                   key=widget_key("profile_pet_target_editor"))) or None
+                                                   key=target_key)) or None
                 values["pet_gain"] = choice("這個節點實際解鎖的效果", "pet_gain", ("主人增傷／有效增益", "寵物自身傷害", "只有面板／尚未確認"), p)
             values["pet_materials_ready"] = choice("本節點全部本體、碎片、核心及其他材料已足", "pet_materials_ready", (True, False), p)
             st.caption("材料需包含到目標整段。更換已填寵物／星級／目標時，舊材料確認會清除；儲存後只需核對新目標。")
@@ -754,7 +790,18 @@ def render_profile_form(p: dict, section: str) -> None:
             for label, key in (("已有雙生無人機", "twin_drone"), ("已有紅無人機配件", "drone_red"), ("已有紅力場配件", "forcefield_red")):
                 values[key] = choice(label, key, (True, False), p)
             st.caption("高階神鑄需比較六件裝備；拆解前須計入現役裝備的效果損失。")
-        if st.form_submit_button("儲存並重新排序", type="primary", width="stretch"):
+        next_index = PROFILE_SECTIONS.index(section) + 1
+        next_section = PROFILE_SECTIONS[next_index] if next_index < len(PROFILE_SECTIONS) else None
+        with st.container(key="profile_save_actions"):
+            primary, secondary = st.columns(2, gap="small") if next_section else (nullcontext(), None)
+            with primary:
+                rerank = st.form_submit_button("儲存並重新排序", type="primary", width="stretch")
+            continue_editing = False
+            if secondary is not None:
+                with secondary:
+                    continue_editing = st.form_submit_button("儲存並續填", width="stretch",
+                                                             help=f"儲存本頁，直接填寫{next_section}。")
+        if rerank or continue_editing:
             try:
                 if section == "進階典藏館":
                     values["stars1"] = engine.parse_stars(s1, 4)
@@ -763,6 +810,6 @@ def render_profile_form(p: dict, section: str) -> None:
                     values["boot_stars"] = engine.parse_stars(bs, 4)
                     if values["boot_stars"] and len(values["boot_stars"]) != 4:
                         raise ValueError("鞋子套裝請填四件星數；沒持有的那件填 0。")
-                save(values)
+                save(values, next_section=next_section if continue_editing else None)
             except ValueError as exc:
                 st.error(str(exc))

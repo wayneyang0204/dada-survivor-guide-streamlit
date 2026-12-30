@@ -69,7 +69,7 @@ if not hasattr(_screenshot_ui, "SCAN_FORMAT"):
     importlib.reload(_screenshot_reader)
     importlib.reload(_screenshot_plan)
     importlib.reload(_screenshot_ui)
-elif "compact" not in signature(_screenshot_ui.launch).parameters:
+elif "compact" not in signature(_screenshot_ui.launch).parameters or not hasattr(_screenshot_ui, "change_summary"):
     importlib.reload(_screenshot_ui)
 
 _guide_ui = importlib.reload(_guide_ui)
@@ -698,7 +698,10 @@ if st.session_state.get("資料分類") == "終局配裝":
     st.session_state["資料分類"] = "配裝參考"
 
 with st.container(key="site_header"):
-    brand, ask = st.columns([5, 1], gap="small", vertical_alignment="center")
+    brand, shelf, ask = st.columns([5, 1, 1], gap="small", vertical_alignment="center")
+    shelf.button("收起" if st.session_state.get("shelf_open") else "書籤",
+                 key="show_shelf", width="stretch", on_click=_guide_ui.toggle_shelf,
+                 disabled=bool(st.session_state.get("scan_open")))
     ask.button("收起對話" if st.session_state.get("guide_chat_open") else "問攻略",
                key="ask_guide", width="stretch", on_click=_guide_chat.toggle)
 brand.markdown(
@@ -729,6 +732,8 @@ _ui_interactions.render_motion()
 
 if st.session_state.get("guide_chat_open"):
     _guide_chat.render()
+elif st.session_state.get("shelf_open"):
+    _guide_ui.render_shelf(攻略資料)
 
 if st.session_state.get("scan_open"):
     頁面 = "截圖配裝"
@@ -746,7 +751,10 @@ elif 主頁面 == "資料庫":
                                   key="資料分類", label_visibility="collapsed")
         with st.container(key="index_shortcuts"):
             left, right = st.columns(2, gap="small")
-            left.button("收藏品圖鑑", key="index_catalog", on_click=_guide_ui.open_collectible_catalog, width="stretch")
+            if 頁面 == "收藏圖鑑":
+                left.button("← 攻略目錄", key="catalog_index", on_click=_guide_ui.open_index, width="stretch")
+            else:
+                left.button("收藏品圖鑑", key="index_catalog", on_click=_guide_ui.open_collectible_catalog, width="stretch")
             right.link_button("舊版角色圖鑑", "https://dada-survivor-guide.wayne111wrtfc.chatgpt.site/?classic=1#characters", width="stretch")
     if 頁面 == "配裝參考":
         頁面 = "終局配裝"
@@ -1186,13 +1194,15 @@ elif 頁面 == "收藏圖鑑":
     可試算件數 = sum(item["name"] in _collection_preview.SUPPORTED for item in 收藏圖鑑)
     st.caption(f"收錄 {len(收藏圖鑑)} 件，已有 {可試算件數} 件可查單件效果或套裝進度。")
     收藏查詢 = st.text_input("搜尋收藏品", placeholder="輸入名稱或編號", key="catalog_query", max_chars=80,
-                          icon=":material/search:", label_visibility="collapsed")
+                          icon=":material/search:", label_visibility="collapsed", on_change=_guide_ui.turn_catalog_page)
     with st.expander("篩選品質與期數"):
         q2, q3 = st.columns(2)
         with q2:
-            收藏品質 = st.selectbox("品質", ["全部", "至寶", "傳奇", "史詩", "優秀", "精良", "普通"])
+            收藏品質 = st.selectbox("品質", ["全部", "至寶", "傳奇", "史詩", "優秀", "精良", "普通"],
+                                  key="catalog_quality", on_change=_guide_ui.turn_catalog_page)
         with q3:
-            收藏期數 = st.selectbox("分類", ["全部", "至寶收藏", *[f"第{i}期" for i in range(1, 11)]])
+            收藏期數 = st.selectbox("分類", ["全部", "至寶收藏", *[f"第{i}期" for i in range(1, 11)]],
+                                  key="catalog_edition", on_change=_guide_ui.turn_catalog_page)
     收藏範圍 = [
         item
         for item in 收藏圖鑑
@@ -1202,6 +1212,8 @@ elif 頁面 == "收藏圖鑑":
     收藏關鍵字 = _guide_content.normalize(收藏查詢)
     if 收藏品質 != "全部" or 收藏期數 != "全部":
         st.caption(f"目前篩選　品質 {收藏品質} · 分類 {收藏期數}")
+    if 收藏關鍵字 or 收藏品質 != "全部" or 收藏期數 != "全部":
+        st.button("清除搜尋與篩選", key="catalog_reset", width="stretch", on_click=_guide_ui.clear_catalog_filters)
     if 收藏關鍵字.isdigit():
         收藏結果 = [item for item in 收藏範圍 if str(item["id"]) == 收藏關鍵字]
     else:
@@ -1219,10 +1231,15 @@ elif 頁面 == "收藏圖鑑":
             st.info("找不到符合條件的收藏品，請核對名稱、編號或放寬品質與期數。")
     收藏每頁 = 25
     收藏總頁 = max(1, (len(收藏結果) + 收藏每頁 - 1) // 收藏每頁)
-    收藏頁碼 = st.selectbox("圖鑑頁碼", list(range(1, 收藏總頁 + 1)), key=f"collectible_page_{len(收藏結果)}") if 收藏總頁 > 1 else 1
+    收藏頁碼 = st.selectbox("圖鑑頁碼", list(range(1, 收藏總頁 + 1)), key="catalog_page",
+                           format_func=lambda n: f"第 {n} / {收藏總頁} 頁　·　共 {len(收藏結果)} 件",
+                           label_visibility="collapsed") if 收藏總頁 > 1 else 1
     收藏當頁 = 收藏結果[(收藏頁碼 - 1) * 收藏每頁 : 收藏頁碼 * 收藏每頁]
-    st.caption(f"找到 {len(收藏結果)} 件" + (f"｜第 {收藏頁碼}/{收藏總頁} 頁" if 收藏總頁 > 1 else ""))
-    st.dataframe(
+    if 收藏總頁 == 1:
+        st.caption(f"找到 {len(收藏結果)} 件")
+    if 收藏當頁:
+        st.markdown(_guide_ui.catalog_list_markup(收藏當頁), unsafe_allow_html=True)
+    st.container(key="catalog_table").dataframe(
         [
             {
                 "圖片": item["image"],
@@ -1241,6 +1258,13 @@ elif 頁面 == "收藏圖鑑":
             "詳細資料": st.column_config.LinkColumn("詳細資料", display_text="開啟"),
         },
     )
+    if 收藏總頁 > 1:
+        with st.container(key="catalog_paging"):
+            上頁, 下頁 = st.columns(2, gap="small")
+            上頁.button("← 上一頁", key="catalog_prev", disabled=收藏頁碼 == 1, width="stretch",
+                       on_click=_guide_ui.turn_catalog_page, args=(收藏頁碼 - 1,))
+            下頁.button("下一頁 →", key="catalog_next", disabled=收藏頁碼 == 收藏總頁, width="stretch",
+                       on_click=_guide_ui.turn_catalog_page, args=(收藏頁碼 + 1,))
 
 elif 頁面 == "最新文章":
     全部文章, 已收錄 = 取得完整文章庫()

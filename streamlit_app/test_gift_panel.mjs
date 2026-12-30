@@ -173,6 +173,44 @@ test("首頁和單一帳號都先顯示快到期的碼，同碼只列一次並�
   assert.deepEqual(copied, []);
 });
 
+test("首筆預告、各帳號進度與表單標示分開，只有本人確認才算已領", t => {
+  const {a, b, root, click, mount, copied, soon, later, claims} = queueFixture(t);
+  mount();
+  const first = () => root.querySelector(".batch-first").textContent;
+  const visit = () => root.querySelector(".visit-state");
+  assert.equal(first(), "首筆　甲 · 尾號 1111 · Soon");
+  assert.ok(visit().find("b", soon.code));
+  assert.ok(visit().find("span", "待確認領取"));
+  const frame = root.find("iframe");
+  const tools = root.find("button", "帳號管理");
+  assert.equal(tools["aria-expanded"], "false");
+  click("帳號管理");
+  assert.equal(tools["aria-expanded"], "true");
+  click("帳號管理");
+  assert.equal(tools["aria-expanded"], "false");
+  assert.equal(root.find("iframe"), frame);
+  const progress = root.querySelector(".progress-area");
+  assert.equal(progress.open, false);
+  assert.ok(progress.find("span", "0 / 2 已領"));
+  assert.ok(progress.all().some(n => n["aria-label"] === "乙 · 尾號 2222 待確認"));
+  const next = progress.all().find(n => n["aria-label"] === "甲 · 尾號 1111 待領");
+  next.onclick();
+  assert.deepEqual(copied, []);
+  assert.deepEqual(claims(a), []);
+  assert.deepEqual(claims(b), []);
+  click("標記已領");
+  assert.deepEqual(claims(a), [soon.code]);
+  assert.deepEqual(claims(b), []);
+  assert.equal(first(), "首筆　乙 · 尾號 2222 · Soon");
+  assert.ok(visit().find("b", later.code));
+  assert.ok(root.querySelector(".note").scrolled);
+  assert.ok(root.all().every(n => !n.textContent?.includes(a.number) && !n.textContent?.includes(b.number)));
+  click("連續兌換");
+  assert.deepEqual(copied, [b.number]);
+  assert.ok(visit().find("b", soon.code));
+  assert.deepEqual(claims(b), []);
+});
+
 test("每週新碼按期限配對帳號，標記才前進，略過與復原不會算成已領", t => {
   const {memory, a, b, copied, claims, marks, soon, later, root, click, mount} = queueFixture(t);
   memory.set(marks(a), JSON.stringify([later.code]));
